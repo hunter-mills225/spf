@@ -1,5 +1,6 @@
 #include "spf/core/block.hpp"
 
+#include <cstddef>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -14,9 +15,9 @@ template <typename Input, typename Output>
 class TestBlock final : public spf::Block {
 public:
     TestBlock()
-        : Block({Input(SampleFormat::float32, "signal"),
-                 Input(SampleFormat::int16, "control")},
-                {Output(SampleFormat::complex64, "result")}) {}
+        : Block({Input(SampleFormat::float32, "signal", 32),
+                 Input(SampleFormat::int16, "control", 32)},
+                {Output(SampleFormat::complex64, "result", 32)}) {}
 
     spf::ProcessResult process() override {
         return {spf::ProcessStatus::Success, 0, 0};
@@ -46,9 +47,9 @@ void check_out_of_range(AccessPort access_port, const char* message) {
 
 template <typename Input, typename Output>
 void test_block_ports() {
-    if constexpr (!std::is_constructible_v<Input, SampleFormat, std::string> ||
-                  !std::is_constructible_v<Output, SampleFormat, std::string>) {
-        throw std::runtime_error("InputPort and OutputPort must accept a sample format and name");
+    if constexpr (!std::is_constructible_v<Input, SampleFormat, std::string, std::size_t> ||
+                  !std::is_constructible_v<Output, SampleFormat, std::string, std::size_t>) {
+        throw std::runtime_error("InputPort and OutputPort must accept a sample format, name, and batch size");
     } else {
         TestBlock<Input, Output> block;
         const spf::Block& const_block = block;

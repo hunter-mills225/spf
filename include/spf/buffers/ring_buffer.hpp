@@ -28,6 +28,12 @@ namespace spf {
         std::size_t size() const noexcept {
             return first.size() + second.size();
         }
+
+        /* Precondition: the view is valid and i < size(). */
+        T& operator[](std::size_t i) const noexcept {
+            const auto first_size = first.size();
+            return i < first_size ? first[i] : second[i - first_size];
+        }
     };
 
     struct RingBufCommit {
@@ -118,7 +124,7 @@ namespace spf {
             std::size_t ring_capacity() const noexcept { return capacity_; }
 
             /* Producer only. Publishes the entire reservation and ends use of both spans. */
-            void ring_commit(std::size_t count) {
+            void ring_commit() {
                 if (write_commit_.is_valid) {
                     const std::size_t wr = wr_ptr_.load(std::memory_order_acquire);
                     wr_ptr_.store(wr + write_commit_.count);

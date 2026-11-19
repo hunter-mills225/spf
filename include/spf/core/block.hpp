@@ -68,6 +68,7 @@ namespace spf {
             return output_ports_.at(port);
         }
 
+        /* If there is metadata, it must be updated when a buffer commit happens */
         virtual ProcessResult process() = 0;
 
     private:

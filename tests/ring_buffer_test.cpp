@@ -30,7 +30,7 @@ void test_capacity() {
     auto write = buffer.ring_reserve(1);
     check(write.valid && write.first.size() == 1, "single slot should be writable");
     write.first[0] = 42;
-    buffer.ring_commit(1);
+    buffer.ring_commit();
     auto read = buffer.ring_read(1);
     check(read.valid && read.first.size() == 1 && read.first[0] == 42,
           "single slot should contain the committed sample");
@@ -50,7 +50,7 @@ void test_empty_and_full() {
         sample = 42;
     }
     check(!buffer.ring_read(1).valid, "reserved samples should be hidden before commit");
-    buffer.ring_commit(4);
+    buffer.ring_commit();
 
     check(buffer.ring_available() == 4, "commit should publish all four samples");
     check(buffer.ring_free_space() == 0, "full buffer should have no slots free");
@@ -71,8 +71,8 @@ void test_reservations() {
     check(write.valid && write.first.size() == 1, "write reservation should succeed");
     check(!buffer.ring_reserve(2).valid, "second write reservation should be rejected");
     write.first[0] = 7;
-    buffer.ring_commit(1);
-    buffer.ring_commit(1);
+    buffer.ring_commit();
+    buffer.ring_commit();
     check(buffer.ring_available() == 1, "duplicate commit should leave one sample available");
 
     check(!buffer.ring_read(0).valid, "zero-length read should be rejected");
@@ -93,7 +93,7 @@ void test_wraparound() {
     for (int& sample : initial.first) {
         sample = 0;
     }
-    buffer.ring_commit(3);
+    buffer.ring_commit();
     check(buffer.ring_read(3).valid, "initial samples should be readable");
     buffer.ring_release();
 
@@ -106,7 +106,7 @@ void test_wraparound() {
             sample = next++;
         }
     }
-    buffer.ring_commit(4);
+    buffer.ring_commit();
 
     auto read = buffer.ring_read(4);
     check(read.valid && read.first.size() == 1 && read.second.size() == 3,
@@ -139,7 +139,7 @@ void test_spsc_fifo() {
                     sample = next++;
                 }
             }
-            buffer.ring_commit(batch_size);
+            buffer.ring_commit();
         }
     });
 
