@@ -31,7 +31,9 @@ void check_throws(Operation operation, const char* message) {
 
 class StartBlock final : public spf::Block {
 public:
-    StartBlock() : Block({}, {spf::OutputPort(SampleFormat::float32, "start", batch_size)}) {}
+    StartBlock() : Block({}, {spf::OutputPort(SampleFormat::float32, "start", batch_size)}, "start") {}
+
+    bool is_ready() override { return true; }
 
     spf::ProcessResult process() override {
         auto& port = output_port(0);
@@ -51,7 +53,9 @@ public:
 
 class EndBlock final : public spf::Block {
 public:
-    EndBlock() : Block({spf::InputPort(SampleFormat::float32, "end", batch_size)}, {}) {}
+    EndBlock() : Block({spf::InputPort(SampleFormat::float32, "end", batch_size)}, {}, "end") {}
+
+    bool is_ready() override { return true; }
 
     spf::ProcessResult process() override {
         auto& port = input_port(0);

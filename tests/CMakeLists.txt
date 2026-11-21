@@ -11,7 +11,7 @@ endforeach()
 # A broken producer or consumer can leave the other waiting for progress.
 set_tests_properties(ring_buffer.spsc_fifo PROPERTIES TIMEOUT 10)
 
-foreach(test_case IN ITEMS sample_formats sample_type_traits block_ports single_connection)
+foreach(test_case IN ITEMS sample_formats sample_type_traits block_ports single_connection flow_graph_simple)
     add_executable(${test_case}_test ${test_case}_test.cpp)
     target_include_directories(${test_case}_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
     add_test(NAME core.${test_case} COMMAND ${test_case}_test)

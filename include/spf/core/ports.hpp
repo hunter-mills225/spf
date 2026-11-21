@@ -33,6 +33,8 @@ namespace spf {
 
             ConnectionBase* get_connection() { return connection_; }
 
+            bool is_connected() const noexcept { return connection_ != nullptr; }
+
         private:
             std::string name_;
             SampleFormat format_;
@@ -41,6 +43,8 @@ namespace spf {
     };
 
     class InputPort : public Port {
+        private:
+            bool reads_done_;
         public:
             using Port::Port;
 
@@ -51,11 +55,21 @@ namespace spf {
 
             template <typename T>
             void read_release();
+
+            template<typename T>
+            bool get_reads_done();
     };
 
     class OutputPort : public Port {
+        private:
+            bool writes_done_ = false;
+
         public:
             using Port::Port;
+
+            void set_done(bool done) { writes_done_ = done; }
+
+            bool get_writes_done() { return writes_done_; }
 
             /* The following functions are implemented in connection.hpp since Port cannot see
              * connection methods */

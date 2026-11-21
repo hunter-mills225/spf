@@ -23,7 +23,8 @@ namespace spf {
         InsufficientInput,
         InsufficientOutputSpace,
         Finished,
-        Error
+        Error,
+        Stalled
     };
 
     struct ProcessResult {
@@ -34,8 +35,10 @@ namespace spf {
 
     class Block {
     protected:
-        Block(std::vector<InputPort> input_ports, std::vector<OutputPort> output_ports) :
-            input_ports_(std::move(input_ports)), output_ports_(std::move(output_ports)) {}
+        Block(std::vector<InputPort> input_ports, std::vector<OutputPort> output_ports,
+            std::string name) :
+                input_ports_(std::move(input_ports)), output_ports_(std::move(output_ports)),
+                name_(name) {}
 
     public:
         virtual ~Block() = default;
@@ -71,9 +74,24 @@ namespace spf {
         /* If there is metadata, it must be updated when a buffer commit happens */
         virtual ProcessResult process() = 0;
 
+        std::string get_name() { return name_; }
+
+        virtual bool is_ready() = 0;
+
+        void set_output_port_done(std::size_t port) {
+            OutputPort& p = output_port(port);
+            p.set_done(true);
+        }
+
+        bool get_output_port_done(std::size_t port) {
+            OutputPort& p = output_port(port);
+            return p.get_writes_done();
+        }
+
     private:
         std::vector<InputPort> input_ports_;
         std::vector<OutputPort> output_ports_;
+        std::string name_;
     };
 
 } /* namespace spf */

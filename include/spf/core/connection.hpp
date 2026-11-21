@@ -62,6 +62,10 @@ namespace spf {
             BufferView<const T> read_buf(std::size_t count) { return buffer_.ring_read(count); }
 
             void read_release() { buffer_.ring_release(); }
+
+            InputPort& get_downstream() { return downstream_; }
+
+            OutputPort& get_upstream() { return upstream_; }
     };
 
     /* Implement port.hpp connection specific functions */
@@ -101,6 +105,18 @@ namespace spf {
             throw std::logic_error("Output port is unwired or has the wrong sample type");
         }
         connection->read_release();
+    }
+
+    template <typename T>
+    bool InputPort::get_reads_done() {
+        auto* connection = dynamic_cast<Connection<T>*>(get_connection());
+        if (connection == nullptr) {
+            throw std::logic_error("Output port is unwired or has the wrong sample type");
+        }
+
+        bool writes_done = connection->get_upstream().get_writes_done();
+
+        return writes_done && connection->get_buffer_level() == 0;
     }
 
 }   /* namespace spf */

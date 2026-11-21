@@ -17,7 +17,9 @@ public:
     TestBlock()
         : Block({Input(SampleFormat::float32, "signal", 32),
                  Input(SampleFormat::int16, "control", 32)},
-                {Output(SampleFormat::complex64, "result", 32)}) {}
+                {Output(SampleFormat::complex64, "result", 32)}, "test_block") {}
+
+    bool is_ready() override { return true; }
 
     spf::ProcessResult process() override {
         return {spf::ProcessStatus::Success, 0, 0};
@@ -53,6 +55,7 @@ void test_block_ports() {
     } else {
         TestBlock<Input, Output> block;
         const spf::Block& const_block = block;
+        check(block.get_name() == "test_block", "block should expose its configured name");
         check(block.get_in_ports() == 2, "block should expose two input ports");
         check(block.get_out_ports() == 1, "block should expose one output port");
 
