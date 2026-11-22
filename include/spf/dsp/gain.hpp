@@ -72,19 +72,19 @@ namespace spf {
                 const bool upstream_done = in_conn->get_upstream().get_writes_done();
 
                 if (upstream_done && available == 0) {
-                    return {WorkStatus::Finished, 0};
+                    return {WorkStatus::Finished, 0, 0};
                 }
 
                 if (!upstream_done && available < transfer_size_) {
-                    return {WorkStatus::Waiting, 0};
+                    return {WorkStatus::Waiting, 0, 0};
                 }
 
                 const auto count = std::min(available, transfer_size_);
                 if (out_conn->get_buffer_free_space() < count) {
-                    return {WorkStatus::Waiting, 0};
+                    return {WorkStatus::Waiting, 0, 0};
                 }
 
-                return {WorkStatus::Ready, count};
+                return {WorkStatus::Ready, count, count};
             }
 
         private:

@@ -36,15 +36,15 @@ int main() {
     source.write_commit();
 
     const auto request = gain.plan_work();
-    if (request.status != spf::WorkStatus::Ready || request.nsamp != count) {
+    if (request.status != spf::WorkStatus::Ready || request.input_count != count || request.output_count != count) {
         std::cerr << "Gain should be ready after one input batch is committed\n";
         return 1;
     }
 
     auto& gain_input = gain.input_port(0);
     auto& gain_output = gain.output_port(0);
-    const auto input_view = gain_input.reserve_input_view(request.nsamp);
-    const auto output_view = gain_output.reserve_output_view(request.nsamp);
+    const auto input_view = gain_input.reserve_input_view(request.input_count);
+    const auto output_view = gain_output.reserve_output_view(request.output_count);
     if (!input_view || !output_view) {
         std::cerr << "Could not reserve both views for Gain\n";
         return 1;

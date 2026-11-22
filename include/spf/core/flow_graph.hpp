@@ -119,16 +119,24 @@ namespace spf {
                         outputs.reserve(block.get_out_ports());
 
                         const auto cancel_reservations = [&] {
-                            for (std::size_t port = 0; port < outputs.size(); ++port)
-                                block.output_port(port).cancel_buffer_write();
-                            for (std::size_t port = 0; port < inputs.size(); ++port)
-                                block.input_port(port).cancel_buffer_read();
+                            if (req.output_count != 0) {
+                                for (std::size_t port = 0; port < outputs.size(); ++port)
+                                    block.output_port(port).cancel_buffer_write();
+                            }
+                            if (req.input_count != 0) {
+                                for (std::size_t port = 0; port < inputs.size(); ++port)
+                                    block.input_port(port).cancel_buffer_read();
+                            }
                         };
 
                         /* Read all input buffers */
                         for (std::size_t port = 0; port < block.get_in_ports(); ++port) {
                             auto& input = block.input_port(port);
-                            const auto view = input.is_connected() ? input.reserve_input_view(req.nsamp) : std::nullopt;
+                            if (req.input_count == 0) {
+                                inputs.push_back({input.get_format(), nullptr, 0, nullptr, 0});
+                                continue;
+                            }
+                            const auto view = input.is_connected() ? input.reserve_input_view(req.input_count) : std::nullopt;
                             if (!view) {
                                 cancel_reservations();
                                 return {ProcessStatus::Error, consumed, produced};
@@ -139,7 +147,11 @@ namespace spf {
                         /* Reserve all output buffers */
                         for (std::size_t port = 0; port < block.get_out_ports(); port++) {
                             auto& output = block.output_port(port);
-                            const auto view = output.is_connected() ? output.reserve_output_view(req.nsamp) : std::nullopt;
+                            if (req.output_count == 0) {
+                                outputs.push_back({output.get_format(), nullptr, 0, nullptr, 0});
+                                continue;
+                            }
+                            const auto view = output.is_connected() ? output.reserve_output_view(req.output_count) : std::nullopt;
                             if (!view) {
                                 cancel_reservations();
                                 return {ProcessStatus::Error, consumed, produced};
@@ -158,22 +170,22 @@ namespace spf {
 
                         /* Each port must complete the full reservation before advancing. */
                         if ((result.status != ProcessStatus::Success && result.status != ProcessStatus::Finished) ||
-                            result.consumed != req.nsamp * inputs.size() ||
-                            result.produced != req.nsamp * outputs.size()) {
+                            result.consumed != req.input_count * inputs.size() ||
+                            result.produced != req.output_count * outputs.size()) {
                             cancel_reservations();
                             return {ProcessStatus::Error, consumed, produced};
                         }
 
                         /* Release all input buffers */
-                        for (std::size_t port = 0; port < block.get_in_ports(); ++port) {
-                            auto& input = block.input_port(port);
-                            input.read_release();
+                        if (req.input_count != 0) {
+                            for (std::size_t port = 0; port < inputs.size(); ++port)
+                                block.input_port(port).read_release();
                         }
 
                         /* Commit all output buffers */
-                        for (std::size_t port = 0; port < block.get_out_ports(); ++port) {
-                            auto& output = block.output_port(port);
-                            output.write_commit();
+                        if (req.output_count != 0) {
+                            for (std::size_t port = 0; port < outputs.size(); ++port)
+                                block.output_port(port).write_commit();
                         }
 
                         /* Book keeping and scheduling */

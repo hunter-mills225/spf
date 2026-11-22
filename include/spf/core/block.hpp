@@ -28,7 +28,8 @@ namespace spf {
 
     struct WorkRequest {
         WorkStatus status;
-        std::size_t nsamp;
+        std::size_t input_count;
+        std::size_t output_count;
     };
 
     enum class ProcessStatus {

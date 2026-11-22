@@ -93,7 +93,7 @@ namespace spf {
 
             WorkRequest plan_work() override {
                 if (!continuous_ && remaining_samples_ == 0) {
-                    return {WorkStatus::Finished, 0};
+                    return {WorkStatus::Finished, 0, 0};
                 }
 
                 OutputPort& out_port = output_port(0);
@@ -104,10 +104,10 @@ namespace spf {
 
                 const auto count = continuous_ ? transfer_size_ : std::min(remaining_samples_, transfer_size_);
                 if (out_conn->get_buffer_free_space() < count) {
-                    return {WorkStatus::Waiting, 0};
+                    return {WorkStatus::Waiting, 0, 0};
                 }
 
-                return {WorkStatus::Ready, count};
+                return {WorkStatus::Ready, 0, count};
             }
 
         private:

@@ -54,14 +54,14 @@ namespace spf {
                 const bool upstream_done = in_conn->get_upstream().get_writes_done();
 
                 if (upstream_done && available == 0) {
-                    return {WorkStatus::Finished, 0};
+                    return {WorkStatus::Finished, 0, 0};
                 }
 
                 if (!upstream_done && available == 0) {
-                    return {WorkStatus::Waiting, 0};
+                    return {WorkStatus::Waiting, 0, 0};
                 }
 
-                return {WorkStatus::Ready, available};
+                return {WorkStatus::Ready, available, 0};
             }
 
             std::vector<T> get_vector() { return vec_; }

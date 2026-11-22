@@ -21,7 +21,7 @@ public:
                 {Output(SampleFormat::complex64, "result", 32)}, "test_block") {}
 
     spf::WorkRequest plan_work() override {
-        return {spf::WorkStatus::Waiting, 0};
+        return {spf::WorkStatus::Waiting, 0, 0};
     }
 
     spf::ProcessResult process(std::span<const spf::InputView>,

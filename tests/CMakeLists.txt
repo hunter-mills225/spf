@@ -20,3 +20,11 @@ endforeach()
 add_executable(gain_test gain_test.cpp)
 target_include_directories(gain_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME dsp.gain COMMAND gain_test)
+
+add_executable(fir_filter_test fir_filter_test.cpp)
+target_include_directories(fir_filter_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME dsp.fir_tail COMMAND fir_filter_test)
+
+add_executable(tee_test tee_test.cpp)
+target_include_directories(tee_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME stream.tee COMMAND tee_test)

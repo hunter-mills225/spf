@@ -38,9 +38,9 @@ public:
     spf::WorkRequest plan_work() override {
         auto* connection = dynamic_cast<spf::Connection<float32>*>(output_port(0).get_connection());
         if (connection && connection->get_buffer_free_space() >= batch_size) {
-            return {WorkStatus::Ready, batch_size};
+            return {WorkStatus::Ready, 0, batch_size};
         }
-        return {WorkStatus::Waiting, 0};
+        return {WorkStatus::Waiting, 0, 0};
     }
 
     spf::ProcessResult process(std::span<const spf::InputView> inputs,
@@ -65,9 +65,9 @@ public:
     spf::WorkRequest plan_work() override {
         auto* connection = dynamic_cast<spf::Connection<float32>*>(input_port(0).get_connection());
         if (connection && connection->get_buffer_level() >= batch_size) {
-            return {WorkStatus::Ready, batch_size};
+            return {WorkStatus::Ready, batch_size, 0};
         }
-        return {WorkStatus::Waiting, 0};
+        return {WorkStatus::Waiting, 0, 0};
     }
 
     spf::ProcessResult process(std::span<const spf::InputView> inputs,
@@ -100,9 +100,10 @@ void test_block_round_trip() {
           "sink should wait for input before the source runs");
 
     const auto write_request = start.plan_work();
-    check(write_request.status == WorkStatus::Ready && write_request.nsamp == batch_size,
+    check(write_request.status == WorkStatus::Ready && write_request.input_count == 0 &&
+              write_request.output_count == batch_size,
           "source should request one batch");
-    const auto write_view = output.reserve_output_view(write_request.nsamp);
+    const auto write_view = output.reserve_output_view(write_request.output_count);
     check(write_view.has_value(), "source reservation should fit in the connection");
     const spf::OutputView outputs[]{*write_view};
     const auto written = start.process({}, outputs);
@@ -112,9 +113,10 @@ void test_block_round_trip() {
     output.write_commit();
 
     const auto read_request = end.plan_work();
-    check(read_request.status == WorkStatus::Ready && read_request.nsamp == batch_size,
+    check(read_request.status == WorkStatus::Ready && read_request.input_count == batch_size &&
+              read_request.output_count == 0,
           "sink should request the committed batch");
-    const auto read_view = input.reserve_input_view(read_request.nsamp);
+    const auto read_view = input.reserve_input_view(read_request.input_count);
     check(read_view.has_value(), "sink reservation should contain the committed samples");
     const spf::InputView inputs[]{*read_view};
     const auto read = end.process(inputs, {});
