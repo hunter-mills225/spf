@@ -141,6 +141,10 @@ namespace spf {
                 }
             }
 
+            void ring_write_cancel() { write_commit_.is_valid = false; }
+
+            void ring_read_cancel() { release_.is_valid = false; }
+
         private:
             std::atomic<std::size_t> wr_ptr_{0};
             std::atomic<std::size_t> rd_ptr_{0};

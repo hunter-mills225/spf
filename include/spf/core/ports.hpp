@@ -9,8 +9,10 @@
 
 #include <string>
 #include <utility>
+#include <optional>
 #include "types/data_types.hpp"
 #include "../buffers/ring_buffer.hpp"
+#include "../buffers/buffer_view.hpp"
 
 namespace spf {
 
@@ -50,14 +52,14 @@ namespace spf {
 
             /* The following functions are implemented in connection.hpp since Port cannot see
              * connection methods */
-            template<typename T>
-            BufferView<const T> read_buf(std::size_t count);
+            std::optional<InputView> reserve_input_view(std::size_t count);
 
-            template <typename T>
             void read_release();
 
             template<typename T>
             bool get_reads_done();
+
+            void cancel_buffer_read();
     };
 
     class OutputPort : public Port {
@@ -71,13 +73,13 @@ namespace spf {
 
             bool get_writes_done() { return writes_done_; }
 
+            std::optional<OutputView> reserve_output_view(std::size_t count);
+
             /* The following functions are implemented in connection.hpp since Port cannot see
              * connection methods */
-            template<typename T>
-            BufferView<T> write_reserve(std::size_t count);
-
-            template <typename T>
             void write_commit();
+
+            void cancel_buffer_write();
     };
 
 }   /* namespace spf */

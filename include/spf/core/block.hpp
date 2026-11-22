@@ -14,9 +14,22 @@
 #include <utility>
 
 #include "ports.hpp"
+#include "spf/buffers/ring_buffer.hpp"
 #include "types/data_types.hpp"
+#include "../buffers/buffer_view.hpp"
 
 namespace spf {
+
+    enum class WorkStatus {
+        Ready,
+        Waiting,
+        Finished
+    };
+
+    struct WorkRequest {
+        WorkStatus status;
+        std::size_t nsamp;
+    };
 
     enum class ProcessStatus {
         Success,
@@ -72,16 +85,17 @@ namespace spf {
         }
 
         /* If there is metadata, it must be updated when a buffer commit happens */
-        virtual ProcessResult process() = 0;
+        virtual ProcessResult process(std::span<const InputView> inputs,
+                                      std::span<const OutputView> outputs) = 0;
 
         std::string get_name() { return name_; }
-
-        virtual bool is_ready() = 0;
 
         void set_output_port_done(std::size_t port) {
             OutputPort& p = output_port(port);
             p.set_done(true);
         }
+
+        virtual WorkRequest plan_work() = 0;
 
         bool get_output_port_done(std::size_t port) {
             OutputPort& p = output_port(port);

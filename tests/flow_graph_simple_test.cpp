@@ -1,5 +1,6 @@
 #include "spf/core/flow_graph.hpp"
 #include "spf/core/types/sample_types.hpp"
+#include "spf/dsp/gain.hpp"
 #include "spf/stream/sin_generator.hpp"
 #include "spf/stream/vector_sink.hpp"
 
@@ -16,6 +17,7 @@ int main() {
     constexpr float frequency = 4000.0f;
     constexpr float amplitude = 0.75f;
     constexpr float phase = std::numbers::pi_v<float> / 2.0f;
+    constexpr float gain = -0.5f;
 
     spf::FlowGraph flow;
 
@@ -24,13 +26,21 @@ int main() {
         std::cerr << "Could not add the sine generator\n";
         return 1;
     }
+    if (flow.add_block(std::make_unique<spf::Gain<spf::float32>>("gain", gain)) != spf::FlowStatus::Success) {
+        std::cerr << "Could not add the gain block\n";
+        return 1;
+    }
     if (flow.add_block(std::make_unique<spf::VectorSink<spf::float32>>("vec_sink")) != spf::FlowStatus::Success) {
         std::cerr << "Could not add the vector sink\n";
         return 1;
     }
 
-    if (flow.add_connection<spf::float32>("sin_gen", 0, "vec_sink", 0) != spf::FlowStatus::Success) {
-        std::cerr << "Could not connect sin_gen to vec_sink\n";
+    if (flow.add_connection<spf::float32>("sin_gen", 0, "gain", 0) != spf::FlowStatus::Success) {
+        std::cerr << "Could not connect sin_gen to gain\n";
+        return 1;
+    }
+    if (flow.add_connection<spf::float32>("gain", 0, "vec_sink", 0) != spf::FlowStatus::Success) {
+        std::cerr << "Could not connect gain to vec_sink\n";
         return 1;
     }
 
@@ -55,9 +65,10 @@ int main() {
     }
 
     // At 4 kHz and 32 kS/s, a cosine starting at pi/2 repeats every eight samples.
-    constexpr float diagonal = amplitude * std::numbers::sqrt2_v<float> / 2.0f;
-    constexpr std::array expected_cycle{0.0f, -diagonal, -amplitude, -diagonal,
-                                        0.0f, diagonal, amplitude, diagonal};
+    constexpr float scaled_amplitude = amplitude * gain;
+    constexpr float diagonal = scaled_amplitude * std::numbers::sqrt2_v<float> / 2.0f;
+    constexpr std::array expected_cycle{0.0f, -diagonal, -scaled_amplitude, -diagonal,
+                                        0.0f, diagonal, scaled_amplitude, diagonal};
     constexpr float tolerance = 1e-5f;
     for (std::size_t i = 0; i < samples.size(); ++i) {
         const float expected = expected_cycle[i % expected_cycle.size()];

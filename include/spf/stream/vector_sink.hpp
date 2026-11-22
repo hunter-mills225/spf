@@ -26,37 +26,42 @@ namespace spf {
                 std::move(name))
                 {}
 
-            ProcessResult process() {
-                ProcessResult result;
-                InputPort& port = input_port(0);
-                auto* connection = dynamic_cast<spf::Connection<T>*>(port.get_connection());
-                size_t level = connection->get_buffer_level();
+            ProcessResult process(std::span<const InputView> inputs,
+                                    std::span<const OutputView> outputs) override {
+                if (inputs.size() != 1 || outputs.size() != 0)
+                    return {ProcessStatus::Error, 0, 0};
 
-                if (connection->get_upstream().get_writes_done() && level == 0)
-                    return {ProcessStatus::Finished, 0, 0};
+                const auto input = cast_input_view<T>(inputs[0]);
+                const auto count = input.size();
+                if (count == 0)
+                    return {ProcessStatus::Error, 0, 0};
 
-                BufferView<const T> buf = connection->read_buf(level);
-                if (buf.valid) {
-                    for (int i = 0; i < level; i++)
-                        vec_.push_back(buf[i]);
-                    result.status = ProcessStatus::Success;
-                    result.consumed = level;
-                    result.produced = 0;
-                    connection->read_release();
-                    return result;
-                }
+                for (int i = 0; i < count; i++)
+                    vec_.push_back(static_cast<T>(input[i]));
 
-                result.status = ProcessStatus::InsufficientInput;
-                result.consumed = 0;
-                result.produced = 0;
-                return result;
+                return {ProcessStatus::Success, count, 0};
             }
 
-            bool is_ready() {
-                InputPort& port = input_port(0);
-                auto* connection = dynamic_cast<spf::Connection<T>*>(port.get_connection());
-                return connection != nullptr && (connection->get_buffer_level() > 0 ||
-                    connection->get_upstream().get_writes_done());
+            WorkRequest plan_work() override {
+                /* Derive the number of samples the block wants */
+                InputPort& in_port = input_port(0);
+                Connection<T>* in_conn = dynamic_cast<Connection<T>*>(in_port.get_connection());
+
+                if (in_conn == nullptr)
+                    throw std::logic_error("Vector Sink requires one connections");
+
+                const auto available = in_conn->get_buffer_level();
+                const bool upstream_done = in_conn->get_upstream().get_writes_done();
+
+                if (upstream_done && available == 0) {
+                    return {WorkStatus::Finished, 0};
+                }
+
+                if (!upstream_done && available == 0) {
+                    return {WorkStatus::Waiting, 0};
+                }
+
+                return {WorkStatus::Ready, available};
             }
 
             std::vector<T> get_vector() { return vec_; }

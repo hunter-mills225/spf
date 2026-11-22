@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <iostream>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -19,9 +20,12 @@ public:
                  Input(SampleFormat::int16, "control", 32)},
                 {Output(SampleFormat::complex64, "result", 32)}, "test_block") {}
 
-    bool is_ready() override { return true; }
+    spf::WorkRequest plan_work() override {
+        return {spf::WorkStatus::Waiting, 0};
+    }
 
-    spf::ProcessResult process() override {
+    spf::ProcessResult process(std::span<const spf::InputView>,
+                               std::span<const spf::OutputView>) override {
         return {spf::ProcessStatus::Success, 0, 0};
     }
 };

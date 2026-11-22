@@ -16,3 +16,7 @@ foreach(test_case IN ITEMS sample_formats sample_type_traits block_ports single_
     target_include_directories(${test_case}_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
     add_test(NAME core.${test_case} COMMAND ${test_case}_test)
 endforeach()
+
+add_executable(gain_test gain_test.cpp)
+target_include_directories(gain_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME dsp.gain COMMAND gain_test)

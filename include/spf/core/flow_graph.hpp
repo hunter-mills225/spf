@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <string>
 
@@ -16,6 +17,7 @@
 #include "connection.hpp"
 #include "ports.hpp"
 #include "scheduler.hpp"
+#include "spf/buffers/buffer_view.hpp"
 
 namespace spf {
 
@@ -25,11 +27,6 @@ namespace spf {
         BlockNotInGraph,
         BlockExists,
         PortAlreadyConnected
-    };
-
-    enum class BlockState {
-        Active,
-        Finished
     };
 
     class FlowGraph {
@@ -88,32 +85,104 @@ namespace spf {
             }
 
             ProcessResult run() {
-                std::vector<BlockState> states(blocks_.size(), BlockState::Active);
+                std::vector<WorkStatus> states(blocks_.size(), WorkStatus::Waiting);
                 std::size_t remaining = states.size();
                 std::size_t consumed = 0;
                 std::size_t produced = 0;
-
                 while (remaining != 0) {
                     bool made_progress = false;
                     for (std::size_t i = 0; i < states.size(); ++i) {
-                        auto& block = *blocks_[i];
-                        if (states[i] == BlockState::Finished || !block.is_ready())
+                        if (states[i] == WorkStatus::Finished)
                             continue;
 
-                        const auto result = block.process();
-                        consumed += result.consumed;
-                        produced += result.produced;
-                        made_progress = made_progress || result.consumed != 0 || result.produced != 0;
-
-                        if (result.status == ProcessStatus::Error)
-                            return result;
-                        if (result.status == ProcessStatus::Finished) {
-                            states[i] = BlockState::Finished;
+                        auto& block = *blocks_[i];
+                        const auto finish_block = [&] {
+                            states[i] = WorkStatus::Finished;
                             --remaining;
                             made_progress = true;
                             for (std::size_t port = 0; port < block.get_out_ports(); ++port)
                                 block.set_output_port_done(port);
+                        };
+
+                        const auto req = block.plan_work();
+                        if (req.status == WorkStatus::Finished) {
+                            finish_block();
+                            continue;
                         }
+                        if (req.status != WorkStatus::Ready)
+                            continue;
+
+                        /* Allocate the view lists before taking any reservations. */
+                        std::vector<InputView> inputs;
+                        std::vector<OutputView> outputs;
+                        inputs.reserve(block.get_in_ports());
+                        outputs.reserve(block.get_out_ports());
+
+                        const auto cancel_reservations = [&] {
+                            for (std::size_t port = 0; port < outputs.size(); ++port)
+                                block.output_port(port).cancel_buffer_write();
+                            for (std::size_t port = 0; port < inputs.size(); ++port)
+                                block.input_port(port).cancel_buffer_read();
+                        };
+
+                        /* Read all input buffers */
+                        for (std::size_t port = 0; port < block.get_in_ports(); ++port) {
+                            auto& input = block.input_port(port);
+                            const auto view = input.is_connected() ? input.reserve_input_view(req.nsamp) : std::nullopt;
+                            if (!view) {
+                                cancel_reservations();
+                                return {ProcessStatus::Error, consumed, produced};
+                            }
+                            inputs.push_back(*view);
+                        }
+
+                        /* Reserve all output buffers */
+                        for (std::size_t port = 0; port < block.get_out_ports(); port++) {
+                            auto& output = block.output_port(port);
+                            const auto view = output.is_connected() ? output.reserve_output_view(req.nsamp) : std::nullopt;
+                            if (!view) {
+                                cancel_reservations();
+                                return {ProcessStatus::Error, consumed, produced};
+                            }
+                            outputs.push_back(*view);
+                        }
+
+                        /* Process */
+                        ProcessResult result;
+                        try {
+                            result = block.process(inputs, outputs);
+                        } catch (...) {
+                            cancel_reservations();
+                            throw;
+                        }
+
+                        /* Each port must complete the full reservation before advancing. */
+                        if ((result.status != ProcessStatus::Success && result.status != ProcessStatus::Finished) ||
+                            result.consumed != req.nsamp * inputs.size() ||
+                            result.produced != req.nsamp * outputs.size()) {
+                            cancel_reservations();
+                            return {ProcessStatus::Error, consumed, produced};
+                        }
+
+                        /* Release all input buffers */
+                        for (std::size_t port = 0; port < block.get_in_ports(); ++port) {
+                            auto& input = block.input_port(port);
+                            input.read_release();
+                        }
+
+                        /* Commit all output buffers */
+                        for (std::size_t port = 0; port < block.get_out_ports(); ++port) {
+                            auto& output = block.output_port(port);
+                            output.write_commit();
+                        }
+
+                        /* Book keeping and scheduling */
+                        consumed += result.consumed;
+                        produced += result.produced;
+                        made_progress = made_progress || result.consumed != 0 || result.produced != 0;
+
+                        if (result.status == ProcessStatus::Finished)
+                            finish_block();
                     }
 
                     if (!made_progress)

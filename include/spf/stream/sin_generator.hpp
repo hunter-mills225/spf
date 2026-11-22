@@ -7,13 +7,18 @@
 
 #pragma once
 
-#include <vector>
+#include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <numbers>
+#include <span>
+#include <stdexcept>
+#include <vector>
 #include "../core/block.hpp"
 #include "../core/types/type_traits.hpp"
 #include "../core/connection.hpp"
+#include "spf/buffers/buffer_view.hpp"
 
 namespace spf {
 
@@ -40,7 +45,7 @@ namespace spf {
                 fc_(fc),
                 amp_(amp),
                 phi_(phi),
-                nsamp_(nsamp),
+                remaining_samples_(nsamp),
                 continuous_(false) {
                     generate_wfm();
                 }
@@ -61,58 +66,48 @@ namespace spf {
                 }
             }
 
-            ProcessResult write_buf(std::size_t len) {
-                OutputPort& port = output_port(0);
-                BufferView<T> buf = port.write_reserve<T>(len);
-                if (buf.valid) {
-                    for (int i = 0; i < len; i++) {
-                        buf[i] = wfm_[idx_];
-                        if (++idx_ == wfm_.size()) {
-                            idx_ = 0;
-                        }
-                    }
-                    port.write_commit<T>();
-                    result_.consumed = 0;
-                    result_.produced = len;
-                    result_.status = spf::ProcessStatus::Success;
-                    return result_;
-                }
-                result_.consumed = 0;
-                result_.produced = 0;
-                result_.status = spf::ProcessStatus::InsufficientOutputSpace;
-                return result_;
-            }
-
-            ProcessResult process() {
-                if (continuous_) {
-                    return write_buf(transfer_size_);
+            ProcessResult process(std::span<const InputView> inputs,
+                                  std::span<const OutputView> outputs) override {
+                if (!inputs.empty() || outputs.size() != 1) {
+                    return {ProcessStatus::Error, 0, 0};
                 }
 
-                if (nsamp_ == 0) {
-                    OutputPort& port = output_port(0);
-                    port.set_done(true);
-                    return {ProcessStatus::Finished, 0, 0};
+                const auto output = cast_output_view<T>(outputs[0]);
+                const auto count = output.size();
+                if (count == 0 || wfm_.empty() || (!continuous_ && count > remaining_samples_)) {
+                    return {ProcessStatus::Error, 0, 0};
                 }
 
-                auto result = write_buf(std::min(nsamp_, transfer_size_));
-                if (result.status == ProcessStatus::Success) {
-                    nsamp_ -= result.produced;
-                    if (nsamp_ == 0) {
-                        result.status = ProcessStatus::Finished;
+                for (std::size_t i = 0; i < count; ++i) {
+                    output[i] = wfm_[idx_];
+                    if (++idx_ == wfm_.size()) {
+                        idx_ = 0;
                     }
                 }
-                return result;
+
+                if (!continuous_) {
+                    remaining_samples_ -= count;
+                }
+                return {ProcessStatus::Success, 0, count};
             }
 
-            bool is_ready() {
-                std::size_t batch_size;
-                OutputPort& port = output_port(0);
-                auto* connection = dynamic_cast<spf::Connection<T>*>(port.get_connection());
-                if (continuous_)
-                    batch_size = transfer_size_;
-                else
-                    batch_size = std::min(transfer_size_, nsamp_);
-                return connection != nullptr && connection->get_buffer_free_space() >= batch_size;
+            WorkRequest plan_work() override {
+                if (!continuous_ && remaining_samples_ == 0) {
+                    return {WorkStatus::Finished, 0};
+                }
+
+                OutputPort& out_port = output_port(0);
+                auto* out_conn = dynamic_cast<Connection<T>*>(out_port.get_connection());
+                if (out_conn == nullptr) {
+                    throw std::logic_error("SinGenerator requires a matching output connection");
+                }
+
+                const auto count = continuous_ ? transfer_size_ : std::min(remaining_samples_, transfer_size_);
+                if (out_conn->get_buffer_free_space() < count) {
+                    return {WorkStatus::Waiting, 0};
+                }
+
+                return {WorkStatus::Ready, count};
             }
 
         private:
@@ -120,10 +115,9 @@ namespace spf {
             float fc_;
             float amp_;
             float phi_;
-            std::size_t nsamp_ = 0;
+            std::size_t remaining_samples_ = 0;
             std::size_t idx_ = 0;
             std::vector<T> wfm_;
-            spf::ProcessResult result_;
             std::size_t transfer_size_ = 1024;
             bool continuous_;
     };
