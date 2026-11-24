@@ -4,7 +4,7 @@ SPF (Signal Processing Framework) is a C++20 library for building DSP flowgraphs
 
 ## Build and test
 
-You'll need a C++20 compiler and CMake 3.20 or later. From the repository root:
+You'll need a C++20 compiler, CMake 3.20 or later, and Eigen (`brew install eigen` on macOS). From the repository root:
 
 ```sh
 ./run_tests.sh

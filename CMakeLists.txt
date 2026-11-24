@@ -7,8 +7,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+find_package(Eigen3 REQUIRED CONFIG)
+
+add_library(spf_headers INTERFACE)
+target_include_directories(spf_headers INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(spf_headers INTERFACE Eigen3::Eigen)
+
 add_executable(spf src/main.cpp)
-target_include_directories(spf PRIVATE "${PROJECT_SOURCE_DIR}/include")
+target_link_libraries(spf PRIVATE spf_headers)
 
 include(CTest)
 if(BUILD_TESTING)
