@@ -39,3 +39,7 @@ add_test(NAME filter.lowpass COMMAND lowpass_design_test)
 add_executable(add_test add_test.cpp)
 target_link_libraries(add_test PRIVATE spf_headers)
 add_test(NAME math.add COMMAND add_test)
+
+add_executable(file_sink_test file_sink_test.cpp)
+target_link_libraries(file_sink_test PRIVATE spf_headers)
+add_test(NAME io.file_sink COMMAND file_sink_test)
