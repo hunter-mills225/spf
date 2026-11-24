@@ -35,3 +35,7 @@ add_test(NAME filter.windows COMMAND window_test)
 add_executable(lowpass_design_test lowpass_design_test.cpp)
 target_link_libraries(lowpass_design_test PRIVATE spf_headers)
 add_test(NAME filter.lowpass COMMAND lowpass_design_test)
+
+add_executable(add_test add_test.cpp)
+target_link_libraries(add_test PRIVATE spf_headers)
+add_test(NAME math.add COMMAND add_test)

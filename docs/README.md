@@ -6,7 +6,7 @@ The [`RingBuffer<T>`](../include/spf/buffers/ring_buffer.hpp) uses a fixed power
 
 ## What happens in a scheduler pass
 
-1. `plan_work()` reports `Waiting`, `Ready`, or `Finished`. `Ready` requests an `input_count` per input port and an `output_count` per output port. The planner can inspect input availability, output space, and upstream completion.
+1. `plan_work()` reports `Waiting`, `Ready`, or `Finished`. `Ready` requests an `input_count` per input port and an `output_count` per output port. A nonempty `input_counts` list overrides the shared input count with one count per port. A zero count gives that port an empty view. The planner can inspect input availability, output space, and upstream completion.
 2. For `Ready`, `FlowGraph::run()` reserves the requested views and passes them to `process(inputs, outputs)` in port order. A zero count gives each port in that direction an empty view without reserving or advancing its buffer. An FIR can use this to emit its tail after the input is drained. The views are borrowed for this call.
 3. After a successful full batch, the graph releases the inputs and commits the outputs. A failed reservation or batch cancels the pending views, leaving unread samples available and unfinished output unpublished. An exception from `process()` cancels the reservations and propagates to the caller.
 4. When a block finishes, the graph closes its outputs for future writes and skips the block on later passes. Downstream blocks can still read the committed samples. The graph returns `Success` once all blocks finish, or `Stalled` when a full pass makes no progress with unfinished blocks remaining.

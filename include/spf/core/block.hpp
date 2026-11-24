@@ -30,6 +30,7 @@ namespace spf {
         WorkStatus status;
         std::size_t input_count;
         std::size_t output_count;
+        std::vector<std::size_t> input_counts{}; // Empty uses input_count for every port.
     };
 
     enum class ProcessStatus {

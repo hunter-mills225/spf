@@ -112,6 +112,13 @@ namespace spf {
                         if (req.status != WorkStatus::Ready)
                             continue;
 
+                        if (!req.input_counts.empty() && req.input_counts.size() != block.get_in_ports()) {
+                            return {ProcessStatus::Error, consumed, produced};
+                        }
+                        const auto input_count_for_port = [&](std::size_t port) {
+                            return req.input_counts.empty() ? req.input_count : req.input_counts[port];
+                        };
+
                         /* Allocate the view lists before taking any reservations. */
                         std::vector<InputView> inputs;
                         std::vector<OutputView> outputs;
@@ -123,25 +130,28 @@ namespace spf {
                                 for (std::size_t port = 0; port < outputs.size(); ++port)
                                     block.output_port(port).cancel_buffer_write();
                             }
-                            if (req.input_count != 0) {
-                                for (std::size_t port = 0; port < inputs.size(); ++port)
+                            for (std::size_t port = 0; port < inputs.size(); ++port) {
+                                if (input_count_for_port(port) != 0)
                                     block.input_port(port).cancel_buffer_read();
                             }
                         };
 
                         /* Read all input buffers */
+                        std::size_t requested_input_samples = 0;
                         for (std::size_t port = 0; port < block.get_in_ports(); ++port) {
                             auto& input = block.input_port(port);
-                            if (req.input_count == 0) {
+                            const auto count = input_count_for_port(port);
+                            if (count == 0) {
                                 inputs.push_back({input.get_format(), nullptr, 0, nullptr, 0});
                                 continue;
                             }
-                            const auto view = input.is_connected() ? input.reserve_input_view(req.input_count) : std::nullopt;
+                            const auto view = input.is_connected() ? input.reserve_input_view(count) : std::nullopt;
                             if (!view) {
                                 cancel_reservations();
                                 return {ProcessStatus::Error, consumed, produced};
                             }
                             inputs.push_back(*view);
+                            requested_input_samples += count;
                         }
 
                         /* Reserve all output buffers */
@@ -170,15 +180,15 @@ namespace spf {
 
                         /* Each port must complete the full reservation before advancing. */
                         if ((result.status != ProcessStatus::Success && result.status != ProcessStatus::Finished) ||
-                            result.consumed != req.input_count * inputs.size() ||
+                            result.consumed != requested_input_samples ||
                             result.produced != req.output_count * outputs.size()) {
                             cancel_reservations();
                             return {ProcessStatus::Error, consumed, produced};
                         }
 
                         /* Release all input buffers */
-                        if (req.input_count != 0) {
-                            for (std::size_t port = 0; port < inputs.size(); ++port)
+                        for (std::size_t port = 0; port < inputs.size(); ++port) {
+                            if (input_count_for_port(port) != 0)
                                 block.input_port(port).read_release();
                         }
 
