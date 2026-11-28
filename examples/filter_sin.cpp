@@ -1,10 +1,10 @@
 #include "spf/core/flow_graph.hpp"
 #include "spf/filter/window.hpp"
-#include "spf/stream/sin_generator.hpp"
+#include "spf/source/sin_generator.hpp"
 #include "spf/math/add.hpp"
 #include "spf/filter/filter_design.hpp"
 #include "spf/dsp/fir_filter.hpp"
-#include "spf/io/file_sink.hpp"
+#include "spf/sink/file_sink.hpp"
 
 #include <iostream>
 #include <memory>
@@ -69,8 +69,6 @@ int main() {
 
     if (graph.add_connection<Sample>("fir_filter", 0, "sink", 0) != FlowStatus::Success)
         return -1;
-
-    std::cout << "hello" << std::endl;
 
     if (graph.run().status != spf::ProcessStatus::Success) {
         return 1;

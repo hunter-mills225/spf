@@ -1,7 +1,7 @@
 #include "spf/core/flow_graph.hpp"
 #include "spf/core/types/sample_types.hpp"
-#include "spf/stream/sin_generator.hpp"
-#include "spf/stream/vector_sink.hpp"
+#include "spf/source/sin_generator.hpp"
+#include "spf/sink/vector_sink.hpp"
 #include "spf/stream/tee.hpp"
 
 #include <array>
