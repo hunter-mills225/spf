@@ -43,3 +43,7 @@ add_test(NAME math.add COMMAND add_test)
 add_executable(file_sink_test file_sink_test.cpp)
 target_link_libraries(file_sink_test PRIVATE spf_headers)
 add_test(NAME io.file_sink COMMAND file_sink_test)
+
+add_executable(file_source_test file_source_test.cpp)
+target_link_libraries(file_source_test PRIVATE spf_headers)
+add_test(NAME io.file_source COMMAND file_source_test)
