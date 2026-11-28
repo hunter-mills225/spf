@@ -14,6 +14,6 @@ The script configures and builds SPF, then runs CTest. To run just the end-to-en
 
 ## Examples
 
-See the [examples README](examples/README.md) for the gain and FIR low-pass examples and their Make targets.
+See the [examples README](examples/README.md) for the gain and FIR low-pass examples and the [time-domain viewer](examples/README.md#time-domain-viewer).
 
 See the [architecture and block guide](docs/README.md) for the processing contract and how to test a new block.

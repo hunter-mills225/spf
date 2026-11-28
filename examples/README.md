@@ -1,12 +1,14 @@
 # SPF examples
 
+## Gain and FIR
+
 - [`sine_gain.cpp`](sine_gain.cpp) runs `SinGenerator → Gain → VectorSink`. It scales 2,051 samples of a 4 kHz tone by `-0.5` and prints the number of captured samples.
 - [`filter_sin.cpp`](filter_sin.cpp) adds 10, 25, and 40 kHz tones at 96 kS/s and passes them through a Hann-window FIR with a 20 kHz passband edge and a 30 kHz stopband edge.
 
 Run these commands from the repository root. The FIR target uses `pkg-config` to find Eigen.
 
 ```sh
-make -C examples                 # Build both examples
+make -C examples                 # Build the command-line examples
 make -C examples filter_sin      # Build just filter_sin
 make -C examples run_sine_gain   # Build and run sine_gain
 make -C examples run_filter_sin  # Build and run filter_sin
@@ -18,4 +20,15 @@ The run targets use `build/examples/` as their working directory. `filter_sin` w
 ```sh
 python3 python/dsp_tests/filter_sin_dsp_test.py
 python3 python/dsp_tests/filter_sin_dsp_test.py --plot  # Also requires Matplotlib
+```
+
+## Time-domain viewer
+
+[`plot_sine.cpp`](plot_sine.cpp) displays a 1 Hz tone on top and a 2 Hz tone below. A `Throttle` on each branch paces playback at 1 kS/s, and each panel shows the latest second of samples. Closing the window stops the sources and lets the graph drain.
+
+Build and run from the repository root. The plot targets use CMake to fetch GLFW, Dear ImGui, and ImPlot on the first configure.
+
+```sh
+make -C examples plot_sine      # Build the viewer
+make -C examples run_plot_sine  # Build and open the viewer
 ```

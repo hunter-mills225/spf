@@ -16,6 +16,11 @@ target_link_libraries(spf_headers INTERFACE Eigen3::Eigen)
 add_executable(spf src/main.cpp)
 target_link_libraries(spf PRIVATE spf_headers)
 
+option(SPF_BUILD_PLOTS "Build the ImPlot viewer example" OFF)
+if(SPF_BUILD_PLOTS)
+    add_subdirectory(examples)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
