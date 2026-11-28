@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -84,7 +85,7 @@ namespace spf {
                 return FlowStatus::Success;
             }
 
-            ProcessResult run() {
+            ProcessResult run(const std::atomic<bool>* stop_requested = nullptr) {
                 std::vector<WorkStatus> states(blocks_.size(), WorkStatus::Waiting);
                 std::size_t remaining = states.size();
                 std::size_t consumed = 0;
@@ -103,6 +104,13 @@ namespace spf {
                             for (std::size_t port = 0; port < block.get_out_ports(); ++port)
                                 block.set_output_port_done(port);
                         };
+
+                        // Stop the sources and let downstream blocks drain normally.
+                        if (block.get_in_ports() == 0 && stop_requested &&
+                            stop_requested->load(std::memory_order_relaxed)) {
+                            finish_block();
+                            continue;
+                        }
 
                         const auto req = block.plan_work();
                         if (req.status == WorkStatus::Finished) {
