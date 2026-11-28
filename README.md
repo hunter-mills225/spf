@@ -1,6 +1,6 @@
 # SPF
 
-SPF (Signal Processing Framework) is a C++20 library for building DSP flowgraphs in code. The current runner is single-threaded and supports typed connections backed by ring buffers. The library lives in [`include/spf/`](include/spf/), with a sine generator, a gain block, and a vector sink to get started.
+SPF (Signal Processing Framework) is a C++20 library for building DSP flowgraphs in code. The current runner is single-threaded and supports typed connections backed by ring buffers. Built-in blocks cover signal generation, file I/O, filtering, throttling, and live time-domain plotting. [Library headers](include/spf/)
 
 ## Build and test
 
@@ -16,4 +16,4 @@ The script configures and builds SPF, then runs CTest. To run just the end-to-en
 
 See the [examples README](examples/README.md) for the gain and FIR low-pass examples and the [time-domain viewer](examples/README.md#time-domain-viewer).
 
-See the [architecture and block guide](docs/README.md) for the processing contract and how to test a new block.
+See the architecture guide for the block layout, processing contract, and flowgraph shutdown. [Architecture and block guide](docs/README.md)

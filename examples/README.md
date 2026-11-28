@@ -24,7 +24,9 @@ python3 python/dsp_tests/filter_sin_dsp_test.py --plot  # Also requires Matplotl
 
 ## Time-domain viewer
 
-[`plot_sine.cpp`](plot_sine.cpp) displays a 1 Hz tone on top and a 2 Hz tone below. A `Throttle` on each branch paces playback at 1 kS/s, and each panel shows the latest second of samples. Closing the window stops the sources and lets the graph drain.
+Each branch runs `SinGenerator → Throttle → TimePlot`. The top panel shows a 1 Hz tone, and the bottom shows a 2 Hz tone. Playback runs at 1 kS/s, and each panel shows the latest second of samples on a fixed sample axis from 0 to 999. Closing the window stops the sources and lets the graph drain. [Example source](plot_sine.cpp)
+
+The GUI redraws independently of the graph. The throttle delivers 16 samples per batch, so at 1 kS/s each trace gets fresh data about every 16 ms. Smaller batches update the trace more often at the same sample rate.
 
 Build and run from the repository root. The plot targets use CMake to fetch GLFW, Dear ImGui, and ImPlot on the first configure.
 
