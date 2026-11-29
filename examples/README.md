@@ -34,3 +34,11 @@ Build and run from the repository root. The plot targets use CMake to fetch GLFW
 make -C examples plot_sine      # Build the viewer
 make -C examples run_plot_sine  # Build and open the viewer
 ```
+
+## Decimation spectrum
+
+The example mixes a 3 kHz tone with zero-mean Gaussian noise. A `Tee` sends the noisy signal to the top frequency plot and to a `DownsamplingFir` with a factor of 3. The bottom plot shows the decimated stream. Both spectra peak at ±3 kHz, with a noise floor that changes as new samples arrive. The Nyquist range goes from ±24 kHz at 48 kS/s to ±8 kHz at 16 kS/s. [Example source](plot_decimation.cpp)
+
+```sh
+make -C examples run_plot_decimation
+```
