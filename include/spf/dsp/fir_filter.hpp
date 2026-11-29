@@ -70,6 +70,8 @@ namespace spf {
                 return {ProcessStatus::Success, consumed, produced};
             }
 
+            std::size_t tail_remaining() const noexcept { return tail_remaining_; }
+
             WorkRequest plan_work() override {
                 /* Derive the number of samples the block wants */
                 InputPort& in_port = input_port(0);
