@@ -9,6 +9,8 @@
 
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <cmath>
+#include <complex>
 #include <cstddef>
 #include <functional>
 #include <iostream>
@@ -16,12 +18,15 @@
 #include <stdexcept>
 #include <type_traits>
 #include <vector>
+#include <unsupported/Eigen/FFT>
+#include <bit>
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 #include "implot.h"
 #include "spf/core/types/type_traits.hpp"
 #include "spf/sink/time_sink.hpp"
+#include "spf/sink/freq_sink.hpp"
 
 namespace spf {
 
@@ -93,6 +98,16 @@ namespace spf {
                     });
             }
 
+            template <typename T>
+            void register_freq_plot(FreqPlot<T>& sink) {
+                static_assert(is_supported_sample_v<T>, "Unsupported time plot sample type");
+                // The graph owns the sink while the viewer uses this callback.
+                freq_plots_.emplace_back(
+                    [&sink, name = sink.get_name(), fs = sink.get_fs(), nsamp = sink.get_nsamp()](float height) mutable {
+                        draw_freq_plot(sink, name, fs, nsamp, height);
+                    });
+            }
+
             void run() {
                 while (!glfwWindowShouldClose(window_)) {
                     glfwPollEvents();
@@ -107,9 +122,9 @@ namespace spf {
 
                     if (ImGui::Begin("Signal viewer", nullptr, ImGuiWindowFlags_NoDecoration |
                                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings) &&
-                        !time_plots_.empty()) {
+                        (!time_plots_.empty() || !freq_plots_.empty())) {
                         const float spacing = ImGui::GetStyle().ItemSpacing.y;
-                        const auto plot_count = static_cast<float>(time_plots_.size());
+                        const auto plot_count = static_cast<float>(time_plots_.size() + freq_plots_.size());
                         const float available_height = ImGui::GetContentRegionAvail().y - spacing * (plot_count - 1.0f);
                         const float height = std::max(1.0f, available_height / plot_count);
                         draw_plot(height);
@@ -135,6 +150,7 @@ namespace spf {
             bool glfw_backend_initialized_ = false;
             bool opengl_backend_initialized_ = false;
             std::vector<std::function<void(float)>> time_plots_;
+            std::vector<std::function<void(float)>> freq_plots_;
 
             void shutdown() noexcept {
                 if (opengl_backend_initialized_)
@@ -152,6 +168,9 @@ namespace spf {
 
             void draw_plot(float height) {
                 for (const auto& draw : time_plots_) {
+                    draw(height);
+                }
+                for (const auto& draw : freq_plots_) {
                     draw(height);
                 }
             }
@@ -180,6 +199,23 @@ namespace spf {
             }
 
             template <typename T>
+            static void draw_freq_plot(FreqPlot<T>& sink, const std::string& name, float fs, std::size_t nsamp, float height) {
+                const auto samples = sink.get_snapshot();
+                if (samples.size() != nsamp)
+                    return;
+
+                if (!ImPlot::BeginPlot(name.c_str(), ImVec2(-1, height))) {
+                    return;
+                }
+                // Refit as samples arrive, then let the user adjust the axes.
+                const auto axis_flags = ImPlotAxisFlags_None;
+                ImPlot::SetupAxes("Frequency (Hz)", "dB", ImPlotAxisFlags_None, axis_flags);
+                if (!samples.empty())
+                    draw_freq_samples(samples, fs);
+                ImPlot::EndPlot();
+            }
+
+            template <typename T>
             static void draw_samples(const std::vector<T>& samples) {
                 const auto count = static_cast<int>(samples.size());
                 if constexpr (sample_format_v<T> == SampleFormat::complex64 ||
@@ -202,6 +238,32 @@ namespace spf {
                     const std::vector<double> values(samples.begin(), samples.end());
                     ImPlot::PlotLine("Signal", values.data(), count);
                 }
+            }
+
+            template <typename T>
+            static void draw_freq_samples(const std::vector<T>& samples, double fs) {
+                const auto count = samples.size();
+                if (!std::has_single_bit(count)) {
+                    throw std::invalid_argument("FFT size must be a power of two");
+                }
+
+                /* FFT and FFT shift */
+                const std::vector<std::complex<double>> fft_input(samples.begin(), samples.end());
+                std::vector<std::complex<double>> spectrum_nat;
+                std::vector<double> spectrum;
+                spectrum.resize(count);
+                Eigen::FFT<double> fft;
+                fft.fwd(spectrum_nat, fft_input);
+                constexpr double magnitude_floor = 1e-8;
+                const auto half = count / 2;
+                for (std::size_t i = 0; i < count; i++) {
+                    const auto magnitude = std::abs(spectrum_nat[(i + half) % count]) / count;
+                    spectrum[i] = 20.0 * std::log10(std::max(magnitude, magnitude_floor));
+                }
+
+                const double bin_width = fs / count;
+                const double first_frequency = -static_cast<double>(half) * bin_width;
+                ImPlot::PlotLine("Signal", spectrum.data(), static_cast<int>(count), bin_width, first_frequency);
             }
         };
 }

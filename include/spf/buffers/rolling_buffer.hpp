@@ -72,6 +72,20 @@ namespace spf {
                 return snapshot;
             }
 
+            Snapshot rolling_buf_snapshot(std::size_t nsamp) {
+                std::lock_guard<std::mutex> lock(lock_);
+                Snapshot snapshot{samples_written_ - level_, {}};
+                if (level_ < nsamp)
+                    return snapshot;
+                snapshot.samples.reserve(level_);
+                const std::size_t start = level_ == size_ ? idx_ : 0;
+
+                for (std::size_t i = 0; i < nsamp; ++i) {
+                    snapshot.samples.push_back(vec_[(start + i) % size_]);
+                }
+                return snapshot;
+            }
+
             void rolling_buf_clear() {
                 std::lock_guard<std::mutex> lock(lock_);
                 idx_ = 0;
