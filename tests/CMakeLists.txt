@@ -47,3 +47,75 @@ add_test(NAME io.file_sink COMMAND file_sink_test)
 add_executable(file_source_test file_source_test.cpp)
 target_link_libraries(file_source_test PRIVATE spf_headers)
 add_test(NAME io.file_source COMMAND file_source_test)
+
+add_executable(nco_test nco_test.cpp)
+target_link_libraries(nco_test PRIVATE spf_headers)
+
+foreach(test_case IN ITEMS
+    real_tone
+    complex_tone
+    negative_frequency
+    zero_frequency
+    amplitude
+    initial_phase
+    linear_chirp
+    negative_chirp
+    clear
+    reconfiguration
+    batch_continuity
+    empty_batch
+)
+    add_test(NAME dsp.nco.${test_case}
+             COMMAND nco_test ${test_case})
+endforeach()
+
+add_executable(fir_primative_test fir_primative_test.cpp)
+target_link_libraries(fir_primative_test PRIVATE spf_headers)
+
+foreach(test_case IN ITEMS
+    impulse
+    step
+    convolution
+    single_tap
+    batch_continuity
+    circular_wrap
+    complex
+    drain
+    partial_drain
+    empty_drain
+    reset
+    set_taps
+    empty_input
+    invalid_taps
+    output_capacity
+)
+    add_test(
+        NAME dsp.fir.${test_case}
+        COMMAND fir_primative_test ${test_case}
+    )
+endforeach()
+
+add_executable(gaussian_test gaussian_test.cpp)
+target_link_libraries(gaussian_test PRIVATE spf_headers)
+
+foreach(test_case IN ITEMS
+    real_mean
+    real_variance
+    complex_mean
+    complex_variance
+    complex_independence
+    seed_reproducibility
+    different_seeds
+    reseed
+    reset
+    set_params
+    complex_set_params
+    batch_continuity
+    span_output
+    empty_batch
+    invalid_variance
+    invalid_mean
+    gaussian_distribution
+)
+    add_test(NAME dsp.gaussian.${test_case} COMMAND gaussian_test ${test_case})
+endforeach()
