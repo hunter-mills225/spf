@@ -9,16 +9,15 @@
 
 #include <algorithm>
 #include <cmath>
-#include <complex>
 #include <cstddef>
-#include <numbers>
 #include <span>
 #include <stdexcept>
-#include <vector>
-#include "../core/block.hpp"
-#include "../core/types/type_traits.hpp"
-#include "../core/connection.hpp"
+#include <string>
+#include <utility>
 #include "spf/buffers/buffer_view.hpp"
+#include "spf/core/block.hpp"
+#include "spf/core/connection.hpp"
+#include "spf/primatives/nco.hpp"
 
 namespace spf {
 
@@ -29,42 +28,16 @@ namespace spf {
             explicit SinGenerator(std::string name, float fs, float fc, float amp, float phi) :
                 Block({}, {spf::OutputPort(spf::sample_format_v<T>, "out", 1024)},
                 std::move(name)),
-                fs_(fs),
-                fc_(fc),
-                amp_(amp),
-                phi_(phi),
-                continuous_(true) {
-                    generate_wfm();
-                }
+                nco_(make_config(fs, fc, amp, phi)),
+                continuous_(true) {}
 
             /* Sinusiodal generator that only generates nsamp samples */
             explicit SinGenerator(std::string name, float fs, float fc, float amp, float phi, std::size_t nsamp) :
                 Block({}, {spf::OutputPort(spf::sample_format_v<T>, "out", 1024)},
                 std::move(name)),
-                fs_(fs),
-                fc_(fc),
-                amp_(amp),
-                phi_(phi),
+                nco_(make_config(fs, fc, amp, phi)),
                 remaining_samples_(nsamp),
-                continuous_(false) {
-                    generate_wfm();
-                }
-
-            void generate_wfm() {
-                for (int i = 0; i < static_cast<int>(fs_); i++) {
-                    const double t = static_cast<double>(i) / fs_;
-                    const double phase = 2 * std::numbers::pi * t * fc_ + phi_;
-
-                    if constexpr (spf::sample_format_v<T> == spf::SampleFormat::complex64 ||
-                        spf::sample_format_v<T> == spf::SampleFormat::complex128) {
-                            using Scalar = typename T::value_type;
-                            wfm_.push_back(T{ static_cast<Scalar>(amp_ * std::cos(phase)),
-                                static_cast<Scalar>(amp_ * std::sin(phase))});
-                        }
-                    else
-                        wfm_.push_back(static_cast<T>(amp_ * std::cos(phase)));
-                }
-            }
+                continuous_(false) {}
 
             ProcessResult process(std::span<const InputView> inputs,
                                   std::span<const OutputView> outputs) override {
@@ -74,16 +47,14 @@ namespace spf {
 
                 const auto output = cast_output_view<T>(outputs[0]);
                 const auto count = output.size();
-                if (count == 0 || wfm_.empty() || (!continuous_ && count > remaining_samples_)) {
+                if (count == 0 || (!continuous_ && count > remaining_samples_)) {
                     return {ProcessStatus::Error, 0, 0};
                 }
 
-                for (std::size_t i = 0; i < count; ++i) {
-                    output[i] = wfm_[idx_];
-                    if (++idx_ == wfm_.size()) {
-                        idx_ = 0;
-                    }
-                }
+                for (auto& sample : output.first)
+                    sample = nco_.get_next();
+                for (auto& sample : output.second)
+                    sample = nco_.get_next();
 
                 if (!continuous_) {
                     remaining_samples_ -= count;
@@ -111,13 +82,15 @@ namespace spf {
             }
 
         private:
-            float fs_;
-            float fc_;
-            float amp_;
-            float phi_;
+            static NCOConfig make_config(float fs, float fc, float amp, float phi) {
+                if (!std::isfinite(fs) || fs <= 0 || !std::isfinite(fc) || !std::isfinite(phi)) {
+                    throw std::invalid_argument("SinGenerator requires a positive finite sample rate and finite frequency and phase");
+                }
+                return {.fs = fs, .f = fc, .chirp_rate = 0.0, .phi = phi, .amp = amp};
+            }
+
+            Nco<T> nco_;
             std::size_t remaining_samples_ = 0;
-            std::size_t idx_ = 0;
-            std::vector<T> wfm_;
             std::size_t transfer_size_ = 1024;
             bool continuous_;
     };

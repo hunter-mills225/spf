@@ -1,5 +1,5 @@
 /**
- * @file    fir_filter.hpp
+ * @file    downsampling_fir.hpp
  * @author  Hunter Mills
  * @date    Nov 2026
  * @brief   DSP Block to downsample the incoming singal by M
@@ -17,9 +17,9 @@
 #include "spf/buffers/buffer_view.hpp"
 #include "spf/core/block.hpp"
 #include "spf/core/connection.hpp"
-#include "spf/dsp/fir_filter.hpp"
 #include "spf/filter/filter_design.hpp"
 #include "spf/filter/window.hpp"
+#include "spf/primatives/fir.hpp"
 
 namespace spf {
 
@@ -30,9 +30,8 @@ namespace spf {
                 Block({spf::InputPort(spf::sample_format_v<T>, "in", 256)},
                     {spf::OutputPort(spf::sample_format_v<T>, "out", 256)},
                 std::move(name)),
-                fs_(fs),
                 m_(m),
-                lpf_("ds_lpf", make_taps(fs, m, pb_fac))
+                lpf_(make_taps(fs, m, pb_fac))
                 {}
 
             ProcessResult process(std::span<const InputView> inputs,
@@ -45,31 +44,27 @@ namespace spf {
                 const auto output = cast_output_view<T>(outputs[0]);
                 const auto consumed = input.size();
                 const auto produced = output.size();
-                auto scratch_count = consumed;
-                if (consumed == 0) {
+                const bool draining = consumed == 0;
+                auto count = consumed;
+                if (draining) {
                     if (produced == 0 || produced > output_count_for(lpf_.tail_remaining()))
                         return {ProcessStatus::Error, 0, 0};
 
                     /* Drain through the last tail sample this batch will publish */
-                    scratch_count = first_output_offset() + (produced - 1) * m_ + 1;
+                    count = first_output_offset() + (produced - 1) * m_ + 1;
                 } else if (produced != output_count_for(consumed))
                     return {ProcessStatus::Error, 0, 0};
 
-                /* Create scratch buffer */
-                std::vector<T> scratch(scratch_count);
-                const OutputView scratch_view {
-                    spf::sample_format_v<T>,
-                    scratch.data(), scratch.size(),
-                    nullptr, 0
-                };
-                const auto fir_result = lpf_.process(inputs, std::span<const OutputView>{&scratch_view, 1});
-                if (fir_result.status != ProcessStatus::Success)
-                    return {ProcessStatus::Error, 0, 0};
-
                 std::size_t written = 0;
-                for (std::size_t i = 0; i < fir_result.produced; ++i) {
+                for (std::size_t i = 0; i < count; ++i) {
+                    T filtered{};
+                    if (draining)
+                        lpf_.drain(std::span<T>{&filtered, 1});
+                    else
+                        filtered = lpf_.get_next(input[i]);
+
                     if (phase_ == 0)
-                        output[written++] = scratch[i];
+                        output[written++] = filtered;
                     if (++phase_ == m_)
                         phase_ = 0;
                 }
@@ -125,26 +120,25 @@ namespace spf {
                 return first < count ? 1 + (count - 1 - first) / m_ : 0;
             }
 
-            std::vector<T> make_taps(float fs, std::size_t m, float pb_fac) {
+            static std::vector<T> make_taps(float fs, std::size_t m, float pb_fac) {
                 /* Error checking */
-                if (m_ <= 1)
+                if (m <= 1)
                     throw std::invalid_argument("SPF: Downsampling fir design requires m > 1");
-                if (fs_ < 0)
+                if (fs < 0)
                     throw std::invalid_argument("SPF: Downsampling fir design requires fs > 0");
 
                 /* Create filter taps */
-                float fstop = fs / (2*m_);
+                float fstop = fs / (2*m);
                 float fpass = pb_fac * fstop;
                 filter::FIRSpecs specs = {
-                    fs_, fpass, fstop, 1, 80
+                    fs, fpass, fstop, 1, 80
                 };
                 filter::FIRDesign desgin = design_lowpass(specs, spf::filter::WindowType::Hanning);
                 return std::vector<T>(desgin.taps.begin(), desgin.taps.end());
             }
-            float fs_;
             std::size_t transfer_size_ = 256;
             std::size_t m_;
-            spf::FirFilter<T> lpf_;
+            Fir<T> lpf_;
             std::size_t phase_ = 0;
     };
 }

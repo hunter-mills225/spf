@@ -2,23 +2,24 @@
  * @file    gaussian_noise.hpp
  * @author  Hunter Mills
  * @date    Nov 2026
- * @brief   Source block to create a stream of gaussian noisse.
+ * @brief   Source block to create a stream of Gaussian noise.
  */
 
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <random>
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
-#include "../core/block.hpp"
-#include "../core/types/type_traits.hpp"
-#include "../core/connection.hpp"
+#include "spf/buffers/buffer_view.hpp"
+#include "spf/core/block.hpp"
+#include "spf/core/connection.hpp"
+#include "spf/primatives/gaussian.hpp"
 
 namespace spf {
 
@@ -33,8 +34,7 @@ namespace spf {
                 unsigned int seed = std::random_device{}()) :
                     Block({}, {spf::OutputPort(spf::sample_format_v<T>, "out", 1024)},
                     std::move(name)),
-                    gen_(seed),
-                    normal_(mu, standard_deviation(var)),
+                    gaussian_(make_mean(mu), var, seed),
                     remaining_samples_(nsamp.value_or(0)),
                     continuous_(!nsamp.has_value())
                     {}
@@ -51,15 +51,8 @@ namespace spf {
                     return {ProcessStatus::Error, 0, 0};
                 }
 
-                for (std::size_t i = 0; i < count; ++i) {
-                    if constexpr (is_complex) {
-                        using Scalar = typename T::value_type;
-                        output[i] = T{static_cast<Scalar>(normal_(gen_)),
-                                      static_cast<Scalar>(normal_(gen_))};
-                    } else {
-                        output[i] = static_cast<T>(normal_(gen_));
-                    }
-                }
+                for (std::size_t i = 0; i < count; ++i)
+                    output[i] = static_cast<T>(gaussian_.get_next());
 
                 if (!continuous_) {
                     remaining_samples_ -= count;
@@ -90,16 +83,17 @@ namespace spf {
             static constexpr bool is_complex = sample_format_v<T> == SampleFormat::complex64 ||
                                                sample_format_v<T> == SampleFormat::complex128;
 
-            static double standard_deviation(double variance) {
-                if (!std::isfinite(variance) || variance <= 0.0) {
-                    throw std::invalid_argument("GaussianNoise requires a finite, positive variance");
-                }
-                const double component_variance = is_complex ? variance / 2.0 : variance;
-                return std::sqrt(component_variance);
+            // Integer outputs still sample a real distribution before converting.
+            using NoiseSample = std::conditional_t<std::is_integral_v<T>, double, T>;
+
+            static NoiseSample make_mean(float mu) {
+                if constexpr (is_complex)
+                    return {mu, mu};
+                else
+                    return mu;
             }
 
-            std::mt19937 gen_;
-            std::normal_distribution<double> normal_;
+            Gaussian<NoiseSample> gaussian_;
             std::size_t remaining_samples_ = 0;
             std::size_t transfer_size_ = 1024;
             bool continuous_;
