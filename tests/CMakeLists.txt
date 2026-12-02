@@ -119,3 +119,7 @@ foreach(test_case IN ITEMS
 )
     add_test(NAME dsp.gaussian.${test_case} COMMAND gaussian_test ${test_case})
 endforeach()
+
+add_executable(fft_test fft_test.cpp)
+target_link_libraries(fft_test PRIVATE spf_headers)
+add_test(NAME dsp.fft COMMAND fft_test)

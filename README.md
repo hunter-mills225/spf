@@ -24,6 +24,20 @@ You'll need a C++20 compiler, CMake 3.20 or later, and Eigen (`brew install eige
 
 The script configures and builds SPF, then runs CTest. To run just the end-to-end waveform check, use `./run_tests.sh -R flow_graph_simple`.
 
+Run the FFT correctness test with `./run_tests.sh -R '^dsp\.fft$'`.
+
+## FFT benchmark
+
+Compare SPF and Eigen's forward and inverse complex FFTs in a Release build.
+
+```sh
+cmake -S . -B build/benchmarks -DCMAKE_BUILD_TYPE=Release -DSPF_BUILD_BENCHMARKS=ON
+cmake --build build/benchmarks --config Release --target fft_benchmark
+./build/benchmarks/fft_benchmark
+```
+
+The benchmark checks that SPF and Eigen agree before timing. It reuses FFT objects and output buffers and reports median nanoseconds per transform. An SPF/Eigen ratio above 1 means SPF took longer.
+
 ## Examples
 
 See the examples guide for the gain and FIR low-pass demos and the time-domain viewer. [Examples guide](examples/README.md)
