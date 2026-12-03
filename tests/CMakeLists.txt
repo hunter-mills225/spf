@@ -123,3 +123,7 @@ endforeach()
 add_executable(fft_test fft_test.cpp)
 target_link_libraries(fft_test PRIVATE spf_headers)
 add_test(NAME dsp.fft COMMAND fft_test)
+
+add_executable(fft_block_test fft_block_test.cpp)
+target_link_libraries(fft_block_test PRIVATE spf_headers)
+add_test(NAME dsp.fft_block COMMAND fft_block_test)
