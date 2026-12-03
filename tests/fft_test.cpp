@@ -13,16 +13,25 @@
 
 namespace {
 
-    using Complex = std::complex<double>;
+    using Complex = spf::complex128;
 
-    void require_close(std::span<const Complex> actual,
-                       std::span<const Complex> expected,
-                       std::string_view label) {
+    template <typename T>
+    concept HasPrimitiveFft = requires { typename spf::primitives::Fft<T>; };
+
+    static_assert(HasPrimitiveFft<spf::complex64>);
+    static_assert(HasPrimitiveFft<spf::complex128>);
+    static_assert(!HasPrimitiveFft<spf::float32>);
+    static_assert(!HasPrimitiveFft<std::complex<long double>>);
+
+    template <typename T>
+    void require_close(const std::vector<T>& actual,
+                       const std::vector<Complex>& expected,
+                       std::string_view label, double tolerance = 1e-10) {
         if (actual.size() != expected.size())
             throw std::runtime_error(std::string(label) + ": size mismatch");
 
         for (std::size_t i = 0; i < actual.size(); ++i) {
-            if (!(std::abs(actual[i] - expected[i]) <= 1e-10)) {
+            if (!(std::abs(static_cast<Complex>(actual[i]) - expected[i]) <= tolerance)) {
                 std::cerr << label << " (N=" << actual.size() << ") at index " << i
                           << ": expected " << expected[i] << ", got " << actual[i] << '\n';
                 throw std::runtime_error("FFT result mismatch");
@@ -55,30 +64,34 @@ namespace {
         return output;
     }
 
-    void test_transforms() {
-        spf::primitives::Fft<Complex> fft(8);
+    template <typename T>
+    void test_transforms(double tolerance) {
+        using Scalar = typename T::value_type;
+        spf::primitives::Fft<T> fft(8);
 
         for (std::size_t size : {8, 1, 2, 128, 32}) {
             fft.set_size(size);
             if (fft.get_size() != size)
                 throw std::runtime_error("FFT size did not update");
 
-            std::vector<Complex> input(size);
+            std::vector<T> input(size);
             for (std::size_t i = 0; i < size; ++i)
-                input[i] = {std::cos(0.37 * i), std::sin(0.71 * i) - 0.5};
+                input[i] = {static_cast<Scalar>(std::cos(0.37 * i)),
+                            static_cast<Scalar>(std::sin(0.71 * i) - 0.5)};
 
-            const auto expected_forward = direct_dft(input, false);
-            const auto expected_inverse = direct_dft(input, true);
-            const auto spectrum = fft.forward(input);
-            require_close(spectrum, expected_forward, "Forward FFT");
-            require_close(fft.reverse(input), expected_inverse, "Inverse FFT");
-            require_close(fft.reverse(spectrum), input, "Round trip");
+            const std::vector<Complex> reference(input.begin(), input.end());
+            const std::vector<Complex> expected_forward = direct_dft(reference, false);
+            const std::vector<Complex> expected_inverse = direct_dft(reference, true);
+            const std::vector<T> spectrum = fft.forward(input);
+            require_close(spectrum, expected_forward, "Forward FFT", tolerance);
+            require_close(fft.reverse(input), expected_inverse, "Inverse FFT", tolerance);
+            require_close(fft.reverse(spectrum), reference, "Round trip", tolerance);
 
-            std::vector<Complex> output(size);
+            std::vector<T> output(size);
             fft.forward(input, output);
-            require_close(output, expected_forward, "Forward FFT into a buffer");
+            require_close(output, expected_forward, "Forward FFT into a buffer", tolerance);
             fft.reverse(input, output);
-            require_close(output, expected_inverse, "Inverse FFT into a buffer");
+            require_close(output, expected_inverse, "Inverse FFT into a buffer", tolerance);
         }
     }
 
@@ -87,7 +100,7 @@ namespace {
         const std::vector<Complex> expected{4, 5, 6, 7, 0, 1, 2, 3};
         spf::primitives::Fft<Complex> fft(input.size());
 
-        auto in_place = input;
+        std::vector<Complex> in_place = input;
         fft.shift(in_place);
         require_close(in_place, expected, "In-place shift");
 
@@ -109,8 +122,8 @@ namespace {
 
         const std::vector<Complex> input(8);
         std::vector<Complex> output(8);
-        const auto short_input = std::span(input).first(7);
-        const auto short_output = std::span(output).first(7);
+        const std::span<const Complex> short_input = std::span(input).first(7);
+        const std::span<Complex> short_output = std::span(output).first(7);
         require_throws<std::logic_error>([&] { fft.forward(short_input, output); },
                                          "Forward FFT accepted a short input");
         require_throws<std::logic_error>([&] { fft.reverse(input, short_output); },
@@ -121,7 +134,8 @@ namespace {
 
 int main() {
     try {
-        test_transforms();
+        test_transforms<spf::complex64>(2e-5);
+        test_transforms<spf::complex128>(1e-10);
         test_shift();
         test_invalid_sizes();
     }

@@ -28,7 +28,7 @@ Run the FFT correctness test with `./run_tests.sh -R '^dsp\.fft$'`.
 
 ## FFT benchmark
 
-Compare SPF and Eigen's forward and inverse complex FFTs in a Release build.
+Compare SPF and Eigen's forward and inverse complex FFTs in single and double precision in a Release build.
 
 ```sh
 cmake -S . -B build/benchmarks -DCMAKE_BUILD_TYPE=Release -DSPF_BUILD_BENCHMARKS=ON

@@ -9,17 +9,23 @@
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
+#include <complex>
 #include <cstddef>
+#include <numbers>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <vector>
-#include <complex>
-#include <numbers>
+#include "spf/core/types/sample_types.hpp"
 
 namespace spf::primitives {
 
     template <typename T>
+    concept FftSample = std::is_same_v<T, complex64> || std::is_same_v<T, complex128>;
+
+    template <FftSample T>
     class Fft {
         public:
             Fft(std::size_t N) :
@@ -72,7 +78,7 @@ namespace spf::primitives {
 
         private:
             std::size_t N_;
-            std::vector<std::complex<double>> twiddle_;
+            std::vector<T> twiddle_;
             std::vector<std::size_t> permutation_;
 
             void transform(std::span<const T> x, std::span<T> y, bool fwd) {
@@ -115,7 +121,7 @@ namespace spf::primitives {
 
                 for (std::size_t i = 0; i < N_/2; i++) {
                     double phase = -2*std::numbers::pi*i/N_;
-                    twiddle_[i] = std::polar(1.0, phase);
+                    twiddle_[i] = static_cast<T>(std::polar(1.0, phase));
                 }
             }
 
