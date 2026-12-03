@@ -17,7 +17,7 @@
 #include <vector>
 #include "spf/core/types/type_traits.hpp"
 
-namespace spf {
+namespace spf::primitives {
 
     template <typename T>
     class Gaussian {

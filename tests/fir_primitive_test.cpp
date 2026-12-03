@@ -1,6 +1,6 @@
 
 /**
- * @file    fir_primative_test.cpp
+ * @file    fir_primitive_test.cpp
  * @date    Nov 2026
  * @brief   FIR primitive unit tests
  */
@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include "spf/primatives/fir.hpp"
+#include "spf/primitives/fir.hpp"
 
 namespace {
 
@@ -45,7 +45,7 @@ namespace {
 
     void test_impulse() {
         std::vector<double> taps{0.1, 0.2, 0.3, 0.4};
-        spf::Fir<double> fir(taps);
+        spf::primitives::Fir<double> fir(taps);
 
         std::vector<double> x{1.0, 0.0, 0.0, 0.0};
         std::vector<double> y = fir.filter(x);
@@ -54,7 +54,7 @@ namespace {
     }
 
     void test_step() {
-        spf::Fir<double> fir({0.25, 0.25, 0.25, 0.25});
+        spf::primitives::Fir<double> fir({0.25, 0.25, 0.25, 0.25});
 
         std::vector<double> x(8, 1.0);
         std::vector<double> expected{
@@ -66,7 +66,7 @@ namespace {
     }
 
     void test_convolution() {
-        spf::Fir<double> fir({1.0, 2.0, 3.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0, 3.0});
 
         std::vector<double> x{1.0, 2.0, 3.0, 4.0};
         std::vector<double> expected{
@@ -82,7 +82,7 @@ namespace {
     }
 
     void test_single_tap() {
-        spf::Fir<double> fir({2.0});
+        spf::primitives::Fir<double> fir({2.0});
 
         std::vector<double> x{1.0, 2.0, 3.0};
         std::vector<double> expected{2.0, 4.0, 6.0};
@@ -94,8 +94,8 @@ namespace {
     void test_batch_continuity() {
         std::vector<double> taps{0.1, 0.2, 0.3, 0.4};
 
-        spf::Fir<double> fir1(taps);
-        spf::Fir<double> fir2(taps);
+        spf::primitives::Fir<double> fir1(taps);
+        spf::primitives::Fir<double> fir2(taps);
 
         std::vector<double> x(1024);
 
@@ -117,7 +117,7 @@ namespace {
 
     void test_circular_wrap() {
         std::vector<double> taps{0.1, -0.2, 0.3, 0.4, -0.5};
-        spf::Fir<double> fir(taps);
+        spf::primitives::Fir<double> fir(taps);
 
         std::vector<double> x(1024);
         std::vector<double> expected(x.size(), 0.0);
@@ -137,7 +137,7 @@ namespace {
     }
 
     void test_complex() {
-        spf::Fir<Complex, double> fir({0.5, 0.5});
+        spf::primitives::Fir<Complex, double> fir({0.5, 0.5});
 
         std::vector<Complex> x{
             {1.0, 2.0},
@@ -159,7 +159,7 @@ namespace {
     }
 
     void test_drain() {
-        spf::Fir<double> fir({1.0, 2.0, 3.0, 4.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0, 3.0, 4.0});
 
         require_close(fir.get_next(1.0), 1.0);
         require(fir.tail_remaining() == 3,
@@ -173,7 +173,7 @@ namespace {
     }
 
     void test_partial_drain() {
-        spf::Fir<double> fir({1.0, 2.0, 3.0, 4.0, 5.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0, 3.0, 4.0, 5.0});
 
         fir.get_next(1.0);
 
@@ -199,7 +199,7 @@ namespace {
     }
 
     void test_empty_drain() {
-        spf::Fir<double> fir({1.0, 2.0, 3.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0, 3.0});
 
         require(fir.drain().empty(),
                 "Unused filter produced a tail");
@@ -212,7 +212,7 @@ namespace {
     }
 
     void test_reset() {
-        spf::Fir<double> fir({0.1, 0.2, 0.3});
+        spf::primitives::Fir<double> fir({0.1, 0.2, 0.3});
 
         std::vector<double> x(128, 1.0);
 
@@ -229,7 +229,7 @@ namespace {
     }
 
     void test_set_taps() {
-        spf::Fir<double> fir({1.0, 2.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0});
 
         fir.get_next(10.0);
         fir.get_next(20.0);
@@ -249,7 +249,7 @@ namespace {
     }
 
     void test_empty_input() {
-        spf::Fir<double> fir({1.0, 2.0, 3.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0, 3.0});
 
         std::vector<double> x;
 
@@ -266,7 +266,7 @@ namespace {
         bool threw = false;
 
         try {
-            spf::Fir<double> fir(std::vector<double>{});
+            spf::primitives::Fir<double> fir(std::vector<double>{});
         }
         catch (const std::invalid_argument&) {
             threw = true;
@@ -274,7 +274,7 @@ namespace {
 
         require(threw, "Empty taps were accepted");
 
-        spf::Fir<double> fir({1.0, 2.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0});
 
         threw = false;
 
@@ -290,7 +290,7 @@ namespace {
     }
 
     void test_output_capacity() {
-        spf::Fir<double> fir({1.0, 2.0, 3.0});
+        spf::primitives::Fir<double> fir({1.0, 2.0, 3.0});
 
         std::vector<double> x(8, 1.0);
         std::vector<double> y(4);

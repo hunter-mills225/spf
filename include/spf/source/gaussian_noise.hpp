@@ -19,7 +19,7 @@
 #include "spf/buffers/buffer_view.hpp"
 #include "spf/core/block.hpp"
 #include "spf/core/connection.hpp"
-#include "spf/primatives/gaussian.hpp"
+#include "spf/primitives/gaussian.hpp"
 
 namespace spf {
 
@@ -93,7 +93,7 @@ namespace spf {
                     return mu;
             }
 
-            Gaussian<NoiseSample> gaussian_;
+            primitives::Gaussian<NoiseSample> gaussian_;
             std::size_t remaining_samples_ = 0;
             std::size_t transfer_size_ = 1024;
             bool continuous_;

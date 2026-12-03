@@ -1,4 +1,4 @@
-#include "spf/primatives/fft.hpp"
+#include "spf/primitives/fft.hpp"
 
 #include <cmath>
 #include <complex>
@@ -56,7 +56,7 @@ namespace {
     }
 
     void test_transforms() {
-        spf::Fft<Complex> fft(8);
+        spf::primitives::Fft<Complex> fft(8);
 
         for (std::size_t size : {8, 1, 2, 128, 32}) {
             fft.set_size(size);
@@ -85,7 +85,7 @@ namespace {
     void test_shift() {
         const std::vector<Complex> input{0, 1, 2, 3, 4, 5, 6, 7};
         const std::vector<Complex> expected{4, 5, 6, 7, 0, 1, 2, 3};
-        spf::Fft<Complex> fft(input.size());
+        spf::primitives::Fft<Complex> fft(input.size());
 
         auto in_place = input;
         fft.shift(in_place);
@@ -97,9 +97,9 @@ namespace {
     }
 
     void test_invalid_sizes() {
-        spf::Fft<Complex> fft(8);
+        spf::primitives::Fft<Complex> fft(8);
         for (std::size_t size : {0, 3}) {
-            require_throws<std::invalid_argument>([&] { spf::Fft<Complex> invalid(size); },
+            require_throws<std::invalid_argument>([&] { spf::primitives::Fft<Complex> invalid(size); },
                                                   "Constructor accepted an invalid size");
             require_throws<std::invalid_argument>([&] { fft.set_size(size); },
                                                   "set_size accepted an invalid size");

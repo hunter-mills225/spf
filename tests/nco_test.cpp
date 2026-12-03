@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include "spf/primatives/nco.hpp"
+#include "spf/primitives/nco.hpp"
 
 namespace {
 
@@ -39,7 +39,7 @@ namespace {
     void test_real_tone() {
         constexpr double FREQ = 100e3;
 
-        spf::Nco<double> nco({
+        spf::primitives::Nco<double> nco({
             .fs = FS,
             .f = FREQ,
             .chirp_rate = 0.0
@@ -60,7 +60,7 @@ namespace {
     void test_complex_tone() {
         constexpr double FREQ = 100e3;
 
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = FREQ,
             .chirp_rate = 0.0
@@ -77,7 +77,7 @@ namespace {
     void test_negative_frequency() {
         constexpr double FREQ = -100e3;
 
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = FREQ,
             .chirp_rate = 0.0
@@ -92,7 +92,7 @@ namespace {
     }
 
     void test_zero_frequency() {
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = 0.0,
             .chirp_rate = 0.0
@@ -105,7 +105,7 @@ namespace {
     void test_amplitude() {
         constexpr double AMP = 0.5;
 
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = 100e3,
             .chirp_rate = 0.0,
@@ -117,7 +117,7 @@ namespace {
     }
 
     void test_initial_phase() {
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = 100e3,
             .chirp_rate = 0.0,
@@ -131,7 +131,7 @@ namespace {
         constexpr double FREQ = 100e3;
         constexpr std::size_t COUNT = 512;
 
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = FREQ,
             .chirp_rate = chirp_rate
@@ -149,7 +149,7 @@ namespace {
     }
 
     void test_clear() {
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = 100e3,
             .chirp_rate = 1e8,
@@ -166,7 +166,7 @@ namespace {
     }
 
     void test_reconfiguration() {
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = 100e3,
             .chirp_rate = 1e8
@@ -191,14 +191,14 @@ namespace {
     }
 
     void test_batch_continuity() {
-        spf::NCOConfig config{
+        spf::primitives::NCOConfig config{
             .fs = FS,
             .f = 100e3,
             .chirp_rate = 1e8
         };
 
-        spf::Nco<Complex> nco1(config);
-        spf::Nco<Complex> nco2(config);
+        spf::primitives::Nco<Complex> nco1(config);
+        spf::primitives::Nco<Complex> nco2(config);
 
         std::vector<Complex> full = nco1.get_samples(1024);
         std::vector<Complex> first = nco2.get_samples(300);
@@ -210,7 +210,7 @@ namespace {
     }
 
     void test_empty_batch() {
-        spf::Nco<Complex> nco({
+        spf::primitives::Nco<Complex> nco({
             .fs = FS,
             .f = 100e3,
             .chirp_rate = 0.0

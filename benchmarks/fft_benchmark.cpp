@@ -1,4 +1,4 @@
-#include "spf/primatives/fft.hpp"
+#include "spf/primitives/fft.hpp"
 
 #include <unsupported/Eigen/FFT>
 
@@ -86,7 +86,7 @@ namespace {
         for (auto& value : input)
             value = {sample(random), sample(random)};
 
-        spf::Fft<Complex> spf_fft(size);
+        spf::primitives::Fft<Complex> spf_fft(size);
         Eigen::FFT<double> eigen_fft;
         std::vector<Complex> spf_output(size);
         std::vector<Complex> eigen_output(size);

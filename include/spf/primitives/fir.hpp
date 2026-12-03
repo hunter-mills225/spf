@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace spf {
+namespace spf::primitives {
 
     template <typename T, typename C = T>
     class Fir {

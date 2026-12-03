@@ -17,7 +17,7 @@
 #include "spf/buffers/buffer_view.hpp"
 #include "spf/core/block.hpp"
 #include "spf/core/connection.hpp"
-#include "spf/primatives/nco.hpp"
+#include "spf/primitives/nco.hpp"
 
 namespace spf {
 
@@ -82,14 +82,14 @@ namespace spf {
             }
 
         private:
-            static NCOConfig make_config(float fs, float fc, float amp, float phi) {
+            static primitives::NCOConfig make_config(float fs, float fc, float amp, float phi) {
                 if (!std::isfinite(fs) || fs <= 0 || !std::isfinite(fc) || !std::isfinite(phi)) {
                     throw std::invalid_argument("SinGenerator requires a positive finite sample rate and finite frequency and phase");
                 }
                 return {.fs = fs, .f = fc, .chirp_rate = 0.0, .phi = phi, .amp = amp};
             }
 
-            Nco<T> nco_;
+            primitives::Nco<T> nco_;
             std::size_t remaining_samples_ = 0;
             std::size_t transfer_size_ = 1024;
             bool continuous_;

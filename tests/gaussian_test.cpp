@@ -14,7 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include "spf/primatives/gaussian.hpp"
+#include "spf/primitives/gaussian.hpp"
 
 namespace {
 
@@ -70,7 +70,7 @@ namespace {
     }
 
     void test_real_mean() {
-        spf::Gaussian<double> noise(2.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise(2.0, 1.0, SEED);
 
         std::vector<double> x = noise.get_samples(NSAMP);
 
@@ -80,7 +80,7 @@ namespace {
     }
 
     void test_real_variance() {
-        spf::Gaussian<double> noise(0.0, 2.0, SEED);
+        spf::primitives::Gaussian<double> noise(0.0, 2.0, SEED);
 
         std::vector<double> x = noise.get_samples(NSAMP);
 
@@ -92,7 +92,7 @@ namespace {
     void test_complex_mean() {
         Complex mu{1.0, -2.0};
 
-        spf::Gaussian<Complex> noise(mu, 1.0, SEED);
+        spf::primitives::Gaussian<Complex> noise(mu, 1.0, SEED);
 
         std::vector<Complex> x = noise.get_samples(NSAMP);
 
@@ -102,7 +102,7 @@ namespace {
     }
 
     void test_complex_variance() {
-        spf::Gaussian<Complex> noise(Complex{}, 2.0, SEED);
+        spf::primitives::Gaussian<Complex> noise(Complex{}, 2.0, SEED);
 
         std::vector<Complex> x = noise.get_samples(NSAMP);
 
@@ -126,7 +126,7 @@ namespace {
     }
 
     void test_complex_independence() {
-        spf::Gaussian<Complex> noise(Complex{}, 2.0, SEED);
+        spf::primitives::Gaussian<Complex> noise(Complex{}, 2.0, SEED);
 
         std::vector<Complex> x = noise.get_samples(NSAMP);
 
@@ -144,16 +144,16 @@ namespace {
     }
 
     void test_seed_reproducibility() {
-        spf::Gaussian<double> noise1(0.0, 1.0, SEED);
-        spf::Gaussian<double> noise2(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise1(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise2(0.0, 1.0, SEED);
 
         require_vector(noise1.get_samples(1024),
                        noise2.get_samples(1024));
     }
 
     void test_different_seeds() {
-        spf::Gaussian<double> noise1(0.0, 1.0, SEED);
-        spf::Gaussian<double> noise2(0.0, 1.0, SEED + 1);
+        spf::primitives::Gaussian<double> noise1(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise2(0.0, 1.0, SEED + 1);
 
         std::vector<double> x1 = noise1.get_samples(1024);
         std::vector<double> x2 = noise2.get_samples(1024);
@@ -162,7 +162,7 @@ namespace {
     }
 
     void test_reseed() {
-        spf::Gaussian<double> noise(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise(0.0, 1.0, SEED);
 
         std::vector<double> x1 = noise.get_samples(1023);
 
@@ -174,14 +174,14 @@ namespace {
 
         noise.set_seed(SEED + 1);
 
-        spf::Gaussian<double> reference(0.0, 1.0, SEED + 1);
+        spf::primitives::Gaussian<double> reference(0.0, 1.0, SEED + 1);
 
         require_vector(noise.get_samples(1023),
                        reference.get_samples(1023));
     }
 
     void test_reset() {
-        spf::Gaussian<double> noise(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise(0.0, 1.0, SEED);
 
         std::vector<double> x1 = noise.get_samples(1023);
 
@@ -201,7 +201,7 @@ namespace {
     }
 
     void test_set_params() {
-        spf::Gaussian<double> noise(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise(0.0, 1.0, SEED);
 
         noise.get_samples(1023);
         noise.set_params(3.0, 4.0);
@@ -216,7 +216,7 @@ namespace {
     }
 
     void test_complex_set_params() {
-        spf::Gaussian<Complex> noise(Complex{}, 1.0, SEED);
+        spf::primitives::Gaussian<Complex> noise(Complex{}, 1.0, SEED);
 
         noise.get_samples(1024);
 
@@ -234,8 +234,8 @@ namespace {
     }
 
     void test_batch_continuity() {
-        spf::Gaussian<double> noise1(0.0, 1.0, SEED);
-        spf::Gaussian<double> noise2(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise1(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise2(0.0, 1.0, SEED);
 
         std::vector<double> expected = noise1.get_samples(1024);
 
@@ -257,8 +257,8 @@ namespace {
     }
 
     void test_span_output() {
-        spf::Gaussian<double> noise1(0.0, 1.0, SEED);
-        spf::Gaussian<double> noise2(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise1(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise2(0.0, 1.0, SEED);
 
         std::vector<double> expected = noise1.get_samples(1024);
         std::vector<double> x(1024);
@@ -269,8 +269,8 @@ namespace {
     }
 
     void test_empty_batch() {
-        spf::Gaussian<double> noise1(0.0, 1.0, SEED);
-        spf::Gaussian<double> noise2(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise1(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise2(0.0, 1.0, SEED);
 
         require(noise1.get_samples(0).empty(),
                 "Empty batch produced samples");
@@ -294,7 +294,7 @@ namespace {
             bool threw = false;
 
             try {
-                spf::Gaussian<double> noise(0.0, var, SEED);
+                spf::primitives::Gaussian<double> noise(0.0, var, SEED);
             }
             catch (const std::invalid_argument&) {
                 threw = true;
@@ -302,8 +302,8 @@ namespace {
 
             require(threw, "Invalid constructor variance accepted");
 
-            spf::Gaussian<double> noise(0.0, 1.0, SEED);
-            spf::Gaussian<double> reference(0.0, 1.0, SEED);
+            spf::primitives::Gaussian<double> noise(0.0, 1.0, SEED);
+            spf::primitives::Gaussian<double> reference(0.0, 1.0, SEED);
 
             threw = false;
 
@@ -332,7 +332,7 @@ namespace {
             bool threw = false;
 
             try {
-                spf::Gaussian<double> noise(mu, 1.0, SEED);
+                spf::primitives::Gaussian<double> noise(mu, 1.0, SEED);
             }
             catch (const std::invalid_argument&) {
                 threw = true;
@@ -343,7 +343,7 @@ namespace {
             threw = false;
 
             try {
-                spf::Gaussian<Complex> noise({0.0, mu}, 1.0, SEED);
+                spf::primitives::Gaussian<Complex> noise({0.0, mu}, 1.0, SEED);
             }
             catch (const std::invalid_argument&) {
                 threw = true;
@@ -351,8 +351,8 @@ namespace {
 
             require(threw, "Invalid complex mean accepted");
 
-            spf::Gaussian<double> noise(0.0, 1.0, SEED);
-            spf::Gaussian<double> reference(0.0, 1.0, SEED);
+            spf::primitives::Gaussian<double> noise(0.0, 1.0, SEED);
+            spf::primitives::Gaussian<double> reference(0.0, 1.0, SEED);
 
             threw = false;
 
@@ -371,7 +371,7 @@ namespace {
     }
 
     void test_gaussian_distribution() {
-        spf::Gaussian<double> noise(0.0, 1.0, SEED);
+        spf::primitives::Gaussian<double> noise(0.0, 1.0, SEED);
 
         std::vector<double> x = noise.get_samples(NSAMP);
 

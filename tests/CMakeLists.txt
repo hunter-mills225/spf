@@ -69,8 +69,8 @@ foreach(test_case IN ITEMS
              COMMAND nco_test ${test_case})
 endforeach()
 
-add_executable(fir_primative_test fir_primative_test.cpp)
-target_link_libraries(fir_primative_test PRIVATE spf_headers)
+add_executable(fir_primitive_test fir_primitive_test.cpp)
+target_link_libraries(fir_primitive_test PRIVATE spf_headers)
 
 foreach(test_case IN ITEMS
     impulse
@@ -91,7 +91,7 @@ foreach(test_case IN ITEMS
 )
     add_test(
         NAME dsp.fir.${test_case}
-        COMMAND fir_primative_test ${test_case}
+        COMMAND fir_primitive_test ${test_case}
     )
 endforeach()
 

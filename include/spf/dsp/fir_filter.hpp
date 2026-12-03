@@ -16,7 +16,7 @@
 #include <vector>
 #include "spf/core/block.hpp"
 #include "spf/core/connection.hpp"
-#include "spf/primatives/fir.hpp"
+#include "spf/primitives/fir.hpp"
 
 namespace spf {
 
@@ -98,6 +98,6 @@ namespace spf {
             }
 
         private:
-            Fir<T> fir_;
+            primitives::Fir<T> fir_;
     };
 }

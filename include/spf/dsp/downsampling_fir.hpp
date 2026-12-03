@@ -19,7 +19,7 @@
 #include "spf/core/connection.hpp"
 #include "spf/filter/filter_design.hpp"
 #include "spf/filter/window.hpp"
-#include "spf/primatives/fir.hpp"
+#include "spf/primitives/fir.hpp"
 
 namespace spf {
 
@@ -138,7 +138,7 @@ namespace spf {
             }
             std::size_t transfer_size_ = 256;
             std::size_t m_;
-            Fir<T> lpf_;
+            primitives::Fir<T> lpf_;
             std::size_t phase_ = 0;
     };
 }

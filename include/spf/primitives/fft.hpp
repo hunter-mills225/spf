@@ -17,7 +17,7 @@
 #include <complex>
 #include <numbers>
 
-namespace spf {
+namespace spf::primitives {
 
     template <typename T>
     class Fft {

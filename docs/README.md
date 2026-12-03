@@ -10,6 +10,10 @@ The [`RingBuffer<T>`](../include/spf/buffers/ring_buffer.hpp) uses a fixed power
 - `VectorSink<T>` collects samples in memory, `FileSink<T>` writes raw binary samples without a file header, and `TimePlot<T>` keeps a fixed-size history for the viewer. [Sink headers](../include/spf/sink/)
 - `Throttle<T>` passes samples through unchanged and sleeps on the graph thread to pace batches at a target sample rate. [Throttle header](../include/spf/stream/throttle.hpp)
 
+## DSP primitives
+
+Use `spf::primitives::Fft`, `spf::primitives::Fir`, `spf::primitives::Gaussian`, and `spf::primitives::Nco` for processing outside a flowgraph or inside a block. Their headers live under `spf/primitives/`. [Primitive headers](../include/spf/primitives/)
+
 ## What happens in a scheduler pass
 
 1. `plan_work()` reports `Waiting`, `Ready`, or `Finished`. `Ready` requests an `input_count` per input port and an `output_count` per output port. A nonempty `input_counts` list overrides the shared input count with one count per port. A zero count gives that port an empty view. The planner can inspect input availability, output space, and upstream completion.

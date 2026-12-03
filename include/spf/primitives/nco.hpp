@@ -19,7 +19,7 @@
 #include <vector>
 #include "spf/core/types/type_traits.hpp"
 
-namespace spf {
+namespace spf::primitives {
 
     struct NCOConfig {
         double fs;
